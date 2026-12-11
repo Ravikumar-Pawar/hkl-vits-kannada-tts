@@ -1,0 +1,213 @@
+{
+  "seed": 1234,
+  "test_frac": 0.1,
+  "val_frac": 0.05,
+  "min_utts_for_eval": 10,
+  "n_utterances": 2214,
+  "n_speakers": 36,
+  "forced_to_train": {
+    "repeated_text": 325,
+    "special_transcript": 72,
+    "small_speaker": 9
+  },
+  "n_transcript_fixes_applied": 74,
+  "n_rejected_dropped": 0,
+  "rejected_ids": [],
+  "counts": {
+    "train": 1886,
+    "val": 109,
+    "test": 219
+  },
+  "hours": {
+    "train": 2.7394,
+    "val": 0.1733,
+    "test": 0.3569
+  },
+  "speakers_in_split": {
+    "train": 36,
+    "val": 32,
+    "test": 33
+  },
+  "per_speaker": {
+    "00180": {
+      "train": 70,
+      "val": 4,
+      "test": 8
+    },
+    "00271": {
+      "train": 79,
+      "val": 5,
+      "test": 9
+    },
+    "00378": {
+      "train": 65,
+      "val": 4,
+      "test": 8
+    },
+    "00417": {
+      "train": 72,
+      "val": 4,
+      "test": 8
+    },
+    "00574": {
+      "train": 83,
+      "val": 5,
+      "test": 10
+    },
+    "00811": {
+      "train": 50,
+      "val": 3,
+      "test": 6
+    },
+    "01099": {
+      "train": 10,
+      "val": 1,
+      "test": 1
+    },
+    "01114": {
+      "train": 77,
+      "val": 5,
+      "test": 9
+    },
+    "01402": {
+      "train": 18,
+      "val": 1,
+      "test": 2
+    },
+    "01672": {
+      "train": 30,
+      "val": 2,
+      "test": 4
+    },
+    "01796": {
+      "train": 1,
+      "val": 0,
+      "test": 0
+    },
+    "02352": {
+      "train": 65,
+      "val": 4,
+      "test": 8
+    },
+    "02533": {
+      "train": 73,
+      "val": 0,
+      "test": 5
+    },
+    "02894": {
+      "train": 124,
+      "val": 7,
+      "test": 15
+    },
+    "02910": {
+      "train": 63,
+      "val": 4,
+      "test": 8
+    },
+    "03197": {
+      "train": 60,
+      "val": 4,
+      "test": 7
+    },
+    "04526": {
+      "train": 59,
+      "val": 3,
+      "test": 7
+    },
+    "04689": {
+      "train": 94,
+      "val": 6,
+      "test": 11
+    },
+    "04705": {
+      "train": 53,
+      "val": 3,
+      "test": 6
+    },
+    "04992": {
+      "train": 56,
+      "val": 3,
+      "test": 7
+    },
+    "05066": {
+      "train": 69,
+      "val": 4,
+      "test": 8
+    },
+    "05369": {
+      "train": 1,
+      "val": 0,
+      "test": 0
+    },
+    "05927": {
+      "train": 60,
+      "val": 4,
+      "test": 7
+    },
+    "06230": {
+      "train": 58,
+      "val": 3,
+      "test": 7
+    },
+    "06500": {
+      "train": 7,
+      "val": 0,
+      "test": 0
+    },
+    "06681": {
+      "train": 30,
+      "val": 2,
+      "test": 4
+    },
+    "06788": {
+      "train": 23,
+      "val": 1,
+      "test": 3
+    },
+    "06971": {
+      "train": 11,
+      "val": 1,
+      "test": 1
+    },
+    "06984": {
+      "train": 24,
+      "val": 1,
+      "test": 3
+    },
+    "07221": {
+      "train": 61,
+      "val": 4,
+      "test": 7
+    },
+    "07524": {
+      "train": 79,
+      "val": 5,
+      "test": 9
+    },
+    "07722": {
+      "train": 14,
+      "val": 1,
+      "test": 2
+    },
+    "07918": {
+      "train": 52,
+      "val": 3,
+      "test": 6
+    },
+    "08025": {
+      "train": 68,
+      "val": 4,
+      "test": 8
+    },
+    "09140": {
+      "train": 67,
+      "val": 4,
+      "test": 8
+    },
+    "09877": {
+      "train": 60,
+      "val": 4,
+      "test": 7
+    }
+  }
+}

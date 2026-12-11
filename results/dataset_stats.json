@@ -1,0 +1,532 @@
+{
+  "corpus": "OpenSLR SLR79 kn_in_male (He et al., LREC 2020), licence CC BY-SA 4.0",
+  "source_sample_rate_hz": 48000,
+  "prepared_sample_rate_hz": 16000,
+  "raw": {
+    "n_utterances": 2214,
+    "n_speakers": 36,
+    "hours_untrimmed": 4.1729,
+    "duration_untrimmed": {
+      "n": 2214,
+      "hours": 4.1729,
+      "mean_s": 6.785,
+      "median_s": 6.229,
+      "min_s": 1.28,
+      "max_s": 26.795,
+      "n_under_2s": 22,
+      "n_over_15s": 40,
+      "n_over_20s": 2
+    },
+    "text": {
+      "n_unique_sentences": 2023,
+      "chars_mean": 56.05,
+      "chars_min": 2,
+      "chars_max": 190,
+      "words_mean": 6.51,
+      "n_kannada_codepoints": 70,
+      "n_special_transcripts": 72,
+      "rare_kannada_chars_lt20": {
+        "೭ U+0CED KANNADA DIGIT SEVEN": 1,
+        "೩ U+0CE9 KANNADA DIGIT THREE": 1,
+        "ಝ U+0C9D KANNADA LETTER JHA": 1,
+        "೪ U+0CEA KANNADA DIGIT FOUR": 2,
+        "೫ U+0CEB KANNADA DIGIT FIVE": 2,
+        "೮ U+0CEE KANNADA DIGIT EIGHT": 2,
+        "೯ U+0CEF KANNADA DIGIT NINE": 3,
+        "೧ U+0CE7 KANNADA DIGIT ONE": 5,
+        "ಓ U+0C93 KANNADA LETTER OO": 5,
+        "೨ U+0CE8 KANNADA DIGIT TWO": 7,
+        "ಋ U+0C8B KANNADA LETTER VOCALIC R": 8,
+        "ಢ U+0CA2 KANNADA LETTER DDHA": 8,
+        "೦ U+0CE6 KANNADA DIGIT ZERO": 8,
+        "ಊ U+0C8A KANNADA LETTER UU": 9,
+        "ಔ U+0C94 KANNADA LETTER AU": 12,
+        "ಛ U+0C9B KANNADA LETTER CHA": 15
+      }
+    },
+    "n_sentences_read_by_more_than_one_speaker": 134,
+    "n_utterances_with_repeated_sentence": 325
+  },
+  "prepared": {
+    "hours_after_trim": 3.2697,
+    "trim_top_db": 45.0,
+    "target_rms_dbfs": -20.0,
+    "duration": {
+      "n": 2214,
+      "hours": 3.2697,
+      "mean_s": 5.317,
+      "median_s": 4.804,
+      "min_s": 0.516,
+      "max_s": 23.972,
+      "n_under_2s": 285,
+      "n_over_15s": 16,
+      "n_over_20s": 2
+    }
+  },
+  "splits": {
+    "train": {
+      "n_utterances": 1886,
+      "n_speakers": 36,
+      "duration": {
+        "n": 1886,
+        "hours": 2.7394,
+        "mean_s": 5.229,
+        "median_s": 4.74,
+        "min_s": 0.516,
+        "max_s": 23.972,
+        "n_under_2s": 260,
+        "n_over_15s": 12,
+        "n_over_20s": 1
+      },
+      "text": {
+        "n_unique_sentences": 1692,
+        "chars_mean": 55.24,
+        "chars_min": 2,
+        "chars_max": 190,
+        "words_mean": 6.41,
+        "n_kannada_codepoints": 61,
+        "n_special_transcripts": 0,
+        "rare_kannada_chars_lt20": {
+          "ಝ U+0C9D KANNADA LETTER JHA": 1,
+          "ಓ U+0C93 KANNADA LETTER OO": 4,
+          "ಋ U+0C8B KANNADA LETTER VOCALIC R": 6,
+          "ಢ U+0CA2 KANNADA LETTER DDHA": 7,
+          "ಊ U+0C8A KANNADA LETTER UU": 8,
+          "ಔ U+0C94 KANNADA LETTER AU": 11,
+          "ಛ U+0C9B KANNADA LETTER CHA": 13,
+          "ಠ U+0CA0 KANNADA LETTER TTHA": 17
+        }
+      }
+    },
+    "val": {
+      "n_utterances": 109,
+      "n_speakers": 32,
+      "duration": {
+        "n": 109,
+        "hours": 0.1733,
+        "mean_s": 5.724,
+        "median_s": 4.916,
+        "min_s": 0.804,
+        "max_s": 15.924,
+        "n_under_2s": 8,
+        "n_over_15s": 1,
+        "n_over_20s": 0
+      },
+      "text": {
+        "n_unique_sentences": 109,
+        "chars_mean": 61.51,
+        "chars_min": 6,
+        "chars_max": 154,
+        "words_mean": 7.11,
+        "n_kannada_codepoints": 55,
+        "n_special_transcripts": 0,
+        "rare_kannada_chars_lt20": {
+          "ಓ U+0C93 KANNADA LETTER OO": 1,
+          "ಠ U+0CA0 KANNADA LETTER TTHA": 1,
+          "ಃ U+0C83 KANNADA SIGN VISARGA": 2,
+          "ಐ U+0C90 KANNADA LETTER AI": 2,
+          "ಘ U+0C98 KANNADA LETTER GHA": 3,
+          "ಏ U+0C8F KANNADA LETTER EE": 5,
+          "ಞ U+0C9E KANNADA LETTER NYA": 5,
+          "ಫ U+0CAB KANNADA LETTER PHA": 5,
+          "ೌ U+0CCC KANNADA VOWEL SIGN AU": 6,
+          "ೃ U+0CC3 KANNADA VOWEL SIGN VOCALIC R": 7,
+          "ಖ U+0C96 KANNADA LETTER KHA": 9,
+          "ೈ U+0CC8 KANNADA VOWEL SIGN AI": 10,
+          "ಒ U+0C92 KANNADA LETTER O": 14,
+          "ಉ U+0C89 KANNADA LETTER U": 14,
+          "ಈ U+0C88 KANNADA LETTER II": 18,
+          "ಆ U+0C86 KANNADA LETTER AA": 19
+        }
+      }
+    },
+    "test": {
+      "n_utterances": 219,
+      "n_speakers": 33,
+      "duration": {
+        "n": 219,
+        "hours": 0.3569,
+        "mean_s": 5.867,
+        "median_s": 5.229,
+        "min_s": 0.628,
+        "max_s": 20.162,
+        "n_under_2s": 17,
+        "n_over_15s": 3,
+        "n_over_20s": 1
+      },
+      "text": {
+        "n_unique_sentences": 219,
+        "chars_mean": 62.13,
+        "chars_min": 3,
+        "chars_max": 167,
+        "words_mean": 7.26,
+        "n_kannada_codepoints": 59,
+        "n_special_transcripts": 0,
+        "rare_kannada_chars_lt20": {
+          "ಔ U+0C94 KANNADA LETTER AU": 1,
+          "ಊ U+0C8A KANNADA LETTER UU": 1,
+          "ಃ U+0C83 KANNADA SIGN VISARGA": 1,
+          "ಢ U+0CA2 KANNADA LETTER DDHA": 1,
+          "ಋ U+0C8B KANNADA LETTER VOCALIC R": 2,
+          "ಛ U+0C9B KANNADA LETTER CHA": 2,
+          "ಐ U+0C90 KANNADA LETTER AI": 3,
+          "ಠ U+0CA0 KANNADA LETTER TTHA": 3,
+          "ಫ U+0CAB KANNADA LETTER PHA": 4,
+          "ಏ U+0C8F KANNADA LETTER EE": 5,
+          "ಞ U+0C9E KANNADA LETTER NYA": 5,
+          "ೌ U+0CCC KANNADA VOWEL SIGN AU": 7,
+          "ಘ U+0C98 KANNADA LETTER GHA": 12,
+          "ೃ U+0CC3 KANNADA VOWEL SIGN VOCALIC R": 17
+        }
+      }
+    }
+  },
+  "per_speaker": {
+    "00180": {
+      "n_utts": 82,
+      "minutes": 11.64,
+      "splits": {
+        "train": 70,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "00271": {
+      "n_utts": 93,
+      "minutes": 6.75,
+      "splits": {
+        "train": 79,
+        "val": 5,
+        "test": 9
+      }
+    },
+    "00378": {
+      "n_utts": 77,
+      "minutes": 8.02,
+      "splits": {
+        "train": 65,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "00417": {
+      "n_utts": 84,
+      "minutes": 3.46,
+      "splits": {
+        "train": 72,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "00574": {
+      "n_utts": 98,
+      "minutes": 6.29,
+      "splits": {
+        "train": 83,
+        "val": 5,
+        "test": 10
+      }
+    },
+    "00811": {
+      "n_utts": 59,
+      "minutes": 6.63,
+      "splits": {
+        "train": 50,
+        "val": 3,
+        "test": 6
+      }
+    },
+    "01099": {
+      "n_utts": 12,
+      "minutes": 0.94,
+      "splits": {
+        "train": 10,
+        "val": 1,
+        "test": 1
+      }
+    },
+    "01114": {
+      "n_utts": 91,
+      "minutes": 9.26,
+      "splits": {
+        "train": 77,
+        "val": 5,
+        "test": 9
+      }
+    },
+    "01402": {
+      "n_utts": 21,
+      "minutes": 1.4,
+      "splits": {
+        "train": 18,
+        "val": 1,
+        "test": 2
+      }
+    },
+    "01672": {
+      "n_utts": 36,
+      "minutes": 2.59,
+      "splits": {
+        "train": 30,
+        "val": 2,
+        "test": 4
+      }
+    },
+    "01796": {
+      "n_utts": 1,
+      "minutes": 0.08,
+      "splits": {
+        "train": 1,
+        "val": 0,
+        "test": 0
+      }
+    },
+    "02352": {
+      "n_utts": 77,
+      "minutes": 6.59,
+      "splits": {
+        "train": 65,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "02533": {
+      "n_utts": 78,
+      "minutes": 2.92,
+      "splits": {
+        "train": 73,
+        "val": 0,
+        "test": 5
+      }
+    },
+    "02894": {
+      "n_utts": 146,
+      "minutes": 13.5,
+      "splits": {
+        "train": 124,
+        "val": 7,
+        "test": 15
+      }
+    },
+    "02910": {
+      "n_utts": 75,
+      "minutes": 6.55,
+      "splits": {
+        "train": 63,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "03197": {
+      "n_utts": 71,
+      "minutes": 5.0,
+      "splits": {
+        "train": 60,
+        "val": 4,
+        "test": 7
+      }
+    },
+    "04526": {
+      "n_utts": 69,
+      "minutes": 7.49,
+      "splits": {
+        "train": 59,
+        "val": 3,
+        "test": 7
+      }
+    },
+    "04689": {
+      "n_utts": 111,
+      "minutes": 9.34,
+      "splits": {
+        "train": 94,
+        "val": 6,
+        "test": 11
+      }
+    },
+    "04705": {
+      "n_utts": 62,
+      "minutes": 5.01,
+      "splits": {
+        "train": 53,
+        "val": 3,
+        "test": 6
+      }
+    },
+    "04992": {
+      "n_utts": 66,
+      "minutes": 5.58,
+      "splits": {
+        "train": 56,
+        "val": 3,
+        "test": 7
+      }
+    },
+    "05066": {
+      "n_utts": 81,
+      "minutes": 6.26,
+      "splits": {
+        "train": 69,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "05369": {
+      "n_utts": 1,
+      "minutes": 0.05,
+      "splits": {
+        "train": 1,
+        "val": 0,
+        "test": 0
+      }
+    },
+    "05927": {
+      "n_utts": 71,
+      "minutes": 5.93,
+      "splits": {
+        "train": 60,
+        "val": 4,
+        "test": 7
+      }
+    },
+    "06230": {
+      "n_utts": 68,
+      "minutes": 7.09,
+      "splits": {
+        "train": 58,
+        "val": 3,
+        "test": 7
+      }
+    },
+    "06500": {
+      "n_utts": 7,
+      "minutes": 0.59,
+      "splits": {
+        "train": 7,
+        "val": 0,
+        "test": 0
+      }
+    },
+    "06681": {
+      "n_utts": 36,
+      "minutes": 4.86,
+      "splits": {
+        "train": 30,
+        "val": 2,
+        "test": 4
+      }
+    },
+    "06788": {
+      "n_utts": 27,
+      "minutes": 4.17,
+      "splits": {
+        "train": 23,
+        "val": 1,
+        "test": 3
+      }
+    },
+    "06971": {
+      "n_utts": 13,
+      "minutes": 1.02,
+      "splits": {
+        "train": 11,
+        "val": 1,
+        "test": 1
+      }
+    },
+    "06984": {
+      "n_utts": 28,
+      "minutes": 3.19,
+      "splits": {
+        "train": 24,
+        "val": 1,
+        "test": 3
+      }
+    },
+    "07221": {
+      "n_utts": 72,
+      "minutes": 6.48,
+      "splits": {
+        "train": 61,
+        "val": 4,
+        "test": 7
+      }
+    },
+    "07524": {
+      "n_utts": 93,
+      "minutes": 8.22,
+      "splits": {
+        "train": 79,
+        "val": 5,
+        "test": 9
+      }
+    },
+    "07722": {
+      "n_utts": 17,
+      "minutes": 1.14,
+      "splits": {
+        "train": 14,
+        "val": 1,
+        "test": 2
+      }
+    },
+    "07918": {
+      "n_utts": 61,
+      "minutes": 4.4,
+      "splits": {
+        "train": 52,
+        "val": 3,
+        "test": 6
+      }
+    },
+    "08025": {
+      "n_utts": 80,
+      "minutes": 8.24,
+      "splits": {
+        "train": 68,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "09140": {
+      "n_utts": 79,
+      "minutes": 8.11,
+      "splits": {
+        "train": 67,
+        "val": 4,
+        "test": 8
+      }
+    },
+    "09877": {
+      "n_utts": 71,
+      "minutes": 7.36,
+      "splits": {
+        "train": 60,
+        "val": 4,
+        "test": 7
+      }
+    }
+  },
+  "top_speakers_by_utts": [
+    [
+      "02894",
+      146
+    ],
+    [
+      "04689",
+      111
+    ],
+    [
+      "00574",
+      98
+    ],
+    [
+      "00271",
+      93
+    ],
+    [
+      "07524",
+      93
+    ]
+  ]
+}

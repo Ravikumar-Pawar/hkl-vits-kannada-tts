@@ -37,7 +37,6 @@ async def model_summary(request: Request):
 
     model = hkl_inference.model
 
-    mms = getattr(model, "mms", None)
 
     summary = {
         # -----------------------
@@ -51,18 +50,19 @@ async def model_summary(request: Request):
         "model": {
             "class": model.__class__.__name__,
             "base_model": config.mms_model_name,
-            "checkpoint": config.checkpoint_path,
+            "served": hkl_inference.served,
             "parameters": sum(p.numel() for p in model.parameters()),
             "trainable_parameters": sum(
                 p.numel() for p in model.parameters() if p.requires_grad
             ),
         },
         # -----------------------
-        # MMS Details
+        # HKL branch (None when serving plain MMS / S1)
         # -----------------------
-        "mms": {
-            "loaded": mms is not None,
-            "class": (mms.__class__.__name__ if mms else None),
+        "hkl": {
+            "enabled": bool(getattr(model.config, "hkl_enabled", False)),
+            "alpha": (float(model.text_encoder.hkl.alpha) if getattr(getattr(model, "text_encoder", None), "hkl", None) is not None else None),
+            "settings": hkl_inference.synth.settings(),
         },
         # -----------------------
         # Audio
@@ -72,7 +72,7 @@ async def model_summary(request: Request):
         # Tokenizer
         # -----------------------
         "tokenizer": {
-            "class": hkl_inference.tokenizer.__class__.__name__,
+            "class": hkl_inference.synth.tokenizer.__class__.__name__,
             "model": config.mms_model_name,
         },
         # -----------------------
@@ -90,8 +90,8 @@ async def model_summary(request: Request):
         "pipeline": [
             "Kannada Text Normalizer",
             "MMS Kannada Tokenizer",
-            "Facebook MMS VITS Backbone",
-            "HKLTrainerModel Wrapper",
+            "Kannada G2P (phones for the HKL branch)",
+            "MMS-VITS text encoder (+ HKL adapter when a trained HKL checkpoint is served)",
             "VITS Waveform Decoder",
         ],
     }

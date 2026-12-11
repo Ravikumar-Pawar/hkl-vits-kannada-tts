@@ -1,0 +1,36 @@
+# HKL-VITS research environment (PLAN.md §P1.1a). Pinned 2026-11-12 from the local venv
+# (Python 3.13, Windows, RTX 3050). The same pins are used on the training GPU (Python 3.10/3.11 OK).
+#
+# Install (local, CUDA 12.8 wheels):
+#   python -m venv .venv && .venv\Scripts\activate
+#   pip install torch==2.11.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements-research.txt
+# On the training machine pick the torch wheel that matches its CUDA driver (same 2.11.0 version).
+#
+# finetune-hf-vits (third_party/, commit 6f3f51f) needs: transformers>=4.35.1 datasets[audio] accelerate Cython.
+# Its monotonic_align Cython extension must be built once per machine:
+#   cd third_party/finetune-hf-vits/monotonic_align && mkdir monotonic_align && python setup.py build_ext --inplace
+
+torch==2.11.0
+torchaudio==2.11.0
+transformers==4.57.1
+tokenizers==0.22.2
+safetensors==0.8.0
+accelerate==1.15.0
+datasets[audio]==5.0.1
+numpy==2.5.4
+scipy==1.18.1
+pandas==3.1.1
+librosa==1.0.0
+soundfile==0.14.0
+soxr==1.1.0
+pyworld==0.3.5
+numba==0.68.1
+jiwer==4.0.0
+matplotlib==3.11.2
+tensorboard==2.21.0
+Cython==3.3.1
+setuptools==78.1.0
+pytest==9.2.0
+# only used by research/frontend/compare_num2words.py as a cross-check; the front-end does not import it
+indic-numtowords

@@ -1,84 +1,26 @@
 """
 HKL-VITS Hybrid Kannada TTS
 
-Kannada Phoneme Tokenizer
+Kannada Phoneme Tokenizer: compatibility wrapper around ``kannada_frontend.PhonemeTokenizer``.
+
+The inventory is generated from the G2P tables (never hand-maintained), so every phone the
+G2P can emit has an id and nothing maps to ``<unk>`` for Kannada text.
 """
+from kannada_frontend import PhonemeTokenizer
 
 
-class KannadaPhonemeTokenizer:
+class KannadaPhonemeTokenizer(PhonemeTokenizer):
+    @property
+    def phonemes(self):
+        return self.inventory
 
-    def __init__(self):
+    @property
+    def phoneme_to_id(self):
+        return self.token_to_id
 
-        self.phonemes = [
-            "<pad>",
-            "<unk>",
-            # vowels
-            "a",
-            "aa",
-            "i",
-            "ii",
-            "u",
-            "uu",
-            "e",
-            "ee",
-            "o",
-            "oo",
-            # consonants
-            "ka",
-            "kha",
-            "ga",
-            "gha",
-            "cha",
-            "ja",
-            "ṭa",
-            "ṭha",
-            "ɖa",
-            "ɖha",
-            "ta",
-            "tha",
-            "da",
-            "dha",
-            "na",
-            "ṇa",
-            "pa",
-            "pha",
-            "ba",
-            "bha",
-            "ma",
-            "ya",
-            "ra",
-            "la",
-            "va",
-            "sha",
-            "ṣa",
-            "sa",
-            "ha",
-            # conjuncts
-            "pra",
-            "kra",
-            "ksha",
-            "tra",
-            "gra",
-            "ː",
-        ]
+    @property
+    def id_to_phoneme(self):
+        return self.id_to_token
 
-        self.phoneme_to_id = {
-            phoneme: index for index, phoneme in enumerate(self.phonemes)
-        }
-
-        self.id_to_phoneme = {
-            index: phoneme for phoneme, index in self.phoneme_to_id.items()
-        }
-
-    def encode(self, text: str):
-
-        tokens = text.split()
-
-        return [
-            self.phoneme_to_id.get(token, self.phoneme_to_id["<unk>"])
-            for token in tokens
-        ]
-
-    def decode(self, ids):
-
-        return " ".join(self.id_to_phoneme.get(idx, "<unk>") for idx in ids)
+    def decode(self, ids):  # old API returned a string
+        return " ".join(super().decode(ids))

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kannada Speech Listening Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#fafaf7; --fg:#1d1d1b; --muted:#666; --accent:#2f5d8a; --card:#fff; --border:#ddd; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#eee; --muted:#aaa; --accent:#7fb0e0; --card:#1f1f1f; --border:#333; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 "Noto Sans Kannada", system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; margin:16px 0; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  button { font:inherit; padding:10px 18px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button[disabled] { opacity:.4; cursor:not-allowed; }
+  button.secondary { background:transparent; color:var(--accent); }
+  .scale { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .scale label { flex:1 1 90px; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center; cursor:pointer; }
+  .scale input { display:block; margin:0 auto 4px; }
+  audio { width:100%; margin:6px 0; }
+  .progress { height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+  .progress > div { height:100%; background:var(--accent); width:0; }
+  select, input[type=text] { font:inherit; padding:6px; width:100%; margin:4px 0 12px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ಕನ್ನಡ ಧ್ವನಿ ಆಲಿಸುವ ಪರೀಕ್ಷೆ · Kannada speech listening test</h1>
+
+  <section id="consent" class="card">
+    <p>You are invited to take part in a listening study on Kannada text-to-speech (M.Tech project, Ramaiah Institute of Technology).
+       You will hear about 57 short clips (15–20 minutes) and rate how natural each one sounds. Some are computer-generated, some are human recordings.</p>
+    <ul>
+      <li>Participation is voluntary; you may stop at any time. Incomplete responses are discarded.</li>
+      <li>No name or contact details are recorded. Anonymised ratings may be published with a research paper.</li>
+      <li>Please use headphones in a quiet place if possible.</li>
+    </ul>
+    <p>By clicking "I agree" you confirm that you are 18 or older and agree to take part.</p>
+    <button id="agree">I agree · ನಾನು ಒಪ್ಪುತ್ತೇನೆ</button>
+  </section>
+
+  <section id="about" class="card hidden">
+    <label>Is Kannada your first language? <select id="native"><option value="">—</option><option>yes</option><option>no</option></select></label>
+    <label>Age band <select id="age"><option value="">—</option><option>18-24</option><option>25-34</option><option>35-49</option><option>50+</option></select></label>
+    <label>Are you using headphones? <select id="headphones"><option value="">—</option><option>yes</option><option>no</option></select></label>
+    <label>Region (optional) <input type="text" id="region" maxlength="60"></label>
+    <button id="start" disabled>Start</button>
+  </section>
+
+  <section id="mos" class="card hidden">
+    <div class="progress"><div id="bar"></div></div>
+    <p class="muted" id="count"></p>
+    <p><b>How natural does this speech sound?</b> · ಈ ಮಾತು ಎಷ್ಟು ಸಹಜವಾಗಿದೆ?</p>
+    <audio id="player" controls preload="auto"></audio>
+    <div class="scale" id="mosScale"></div>
+    <p class="muted">Listen to the whole clip at least once before rating.</p>
+    <button id="nextMos" disabled>Next</button>
+  </section>
+
+  <section id="cmos" class="card hidden">
+    <div class="progress"><div id="bar2"></div></div>
+    <p class="muted" id="count2"></p>
+    <p><b>Compared with A, how natural is B?</b> · A ಗೆ ಹೋಲಿಸಿದರೆ B ಎಷ್ಟು ಸಹಜವಾಗಿದೆ?</p>
+    <p>A <audio id="pa" controls preload="auto"></audio></p>
+    <p>B <audio id="pb" controls preload="auto"></audio></p>
+    <div class="scale" id="cmosScale"></div>
+    <button id="nextCmos" disabled>Next</button>
+  </section>
+
+  <section id="done" class="card hidden">
+    <p><b>Thank you!</b> · ಧನ್ಯವಾದಗಳು!</p>
+    <p id="sendMsg">Please download your answers and send the file to the study team.</p>
+    <button id="download">Download answers</button>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

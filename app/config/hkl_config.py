@@ -19,7 +19,7 @@ class HKLConfig:
 
     project_root: str = field(default_factory=lambda: os.getcwd())
 
-    checkpoint_path: str = "checkpoints/hkl_vits_epoch_10.pt"
+    checkpoint_path: str = ""  # trained run dir, e.g. results/runs/S2_s1_<date>/best (or env HKL_CHECKPOINT)
 
     output_dir: str = "outputs"
 
@@ -31,7 +31,7 @@ class HKLConfig:
 
     mms_model_name: str = "facebook/mms-tts-kan"
 
-    model_revision: str = "main"
+    model_revision: str = "30e3c5d533e8c559c10bf0d25637fea51b95bd7c"
 
     load_checkpoint: bool = True
 

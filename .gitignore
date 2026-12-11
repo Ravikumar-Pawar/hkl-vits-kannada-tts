@@ -34,6 +34,11 @@ dataset/kannada_tts/
 dataset/*.zip
 dataset/*.tsv
 
+# raw OpenSLR-79 download (kn_in_male.zip, line_index_male.tsv) and prepared audio
+dataset/raw/
+dataset/openslr79_16k/
+*.zip
+
 
 # =================================
 # Model checkpoints
@@ -112,3 +117,19 @@ Thumbs.db
 # =================================
 
 .ipynb_checkpoints/
+
+# =================================
+# research-v2 (2026-11-12)
+# =================================
+.venv/
+dataset/hf_openslr79/
+checkpoints/*/
+results/runs/
+results/eval/_selftest/
+outputs/*
+!outputs/.gitkeep
+third_party/finetune-hf-vits/
+research/mos/site/audio/
+research/mos/site/stimuli.json
+research/mos/private/
+research/mos/responses/

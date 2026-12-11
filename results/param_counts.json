@@ -1,0 +1,84 @@
+{
+  "base_checkpoint": "D:\\vit_kannada_project\\hkl-vits-kannada-tts\\checkpoints\\mms-tts-kan-train",
+  "frontend_version": "2.0.0",
+  "phoneme_vocab_size": 56,
+  "systems": {
+    "S1": {
+      "total": 86382262,
+      "trainable": 86382262,
+      "hkl_branch": 0,
+      "prosody_head": 0,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 39652144,
+      "generator_backbone": 39652144
+    },
+    "S2": {
+      "total": 89099383,
+      "trainable": 89099383,
+      "hkl_branch": 2717121,
+      "prosody_head": 0,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 42369265,
+      "generator_backbone": 39652144
+    },
+    "S2+prosody": {
+      "total": 89322682,
+      "trainable": 89322682,
+      "hkl_branch": 2717121,
+      "prosody_head": 223299,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 42592564,
+      "generator_backbone": 39652144
+    },
+    "A1": {
+      "total": 88030839,
+      "trainable": 88030839,
+      "hkl_branch": 1648577,
+      "prosody_head": 0,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 41300721,
+      "generator_backbone": 39652144
+    },
+    "A3": {
+      "total": 88967543,
+      "trainable": 88967543,
+      "hkl_branch": 2585281,
+      "prosody_head": 0,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 42237425,
+      "generator_backbone": 39652144
+    },
+    "A4": {
+      "total": 88061047,
+      "trainable": 88061047,
+      "hkl_branch": 1678785,
+      "prosody_head": 0,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 41330929,
+      "generator_backbone": 39652144
+    },
+    "A6": {
+      "total": 89099383,
+      "trainable": 49447239,
+      "hkl_branch": 2717121,
+      "prosody_head": 0,
+      "discriminator": 46730118,
+      "text_encoder_backbone": 6307008,
+      "speaker_embedding": 9216,
+      "generator_total": 42369265,
+      "generator_backbone": 39652144
+    }
+  }
+}

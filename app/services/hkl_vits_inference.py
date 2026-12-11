@@ -1,69 +1,54 @@
-import os
+"""
+HKL-VITS Hybrid Kannada TTS: inference service for the web app.
 
-import torch
-from transformers import VitsModel, AutoTokenizer
+Uses the same ``research.hkl.synthesize.Synthesizer`` as the evaluation pipeline, so the demo
+plays exactly what the paper measures.
+
+Which model is served:
+  * ``HKL_CHECKPOINT`` env var or ``HKLConfig.checkpoint_path`` pointing to a trained checkpoint
+    directory (``results/runs/<run_id>/best``)  ->  the trained HKL-VITS (or S1) model;
+  * otherwise -> zero-shot ``facebook/mms-tts-kan`` with the Kannada normalizer (system S0n), and
+    ``/api/model-summary`` says so explicitly. The old ``checkpoints/hkl_vits_epoch_10.pt`` is never
+    loaded (its MMS weights are the unmodified public model, see ../verification/).
+"""
+import os
+from pathlib import Path
 
 from app.config.hkl_config import HKLConfig
 from app.config.logger import setup_logger
-from app.pipelines.training import HKLTrainerModel
-from app.services.kannada_text_normalizer import KannadaTextNormalizer
+from research.hkl.synthesize import MMS_REVISION, Synthesizer, utterance_seed
+
 logger = setup_logger(name=__name__)
 
 
 class HKLVITSInference:
-    def __init__(self, model, tokenizer, config: HKLConfig):
-        self.model = model
-        self.tokenizer = tokenizer
+    def __init__(self, synth: Synthesizer, config: HKLConfig, served: str):
+        self.synth = synth
         self.config = config
-        self.device = config.get_device()
-        self.normalizer = KannadaTextNormalizer(config)
-        logger.info("HKLVITSInference initialized on device: %s", self.device)
+        self.model = synth.model
+        self.device = synth.device
+        self.served = served
+        self.config.sample_rate = synth.sampling_rate
+        logger.info("HKLVITSInference ready (%s) on %s", served, self.device)
 
     @classmethod
     def load(cls):
         config = HKLConfig()
         device = config.get_device()
-        logger.info("Loading HKL VITS model on device: %s", device)
-        try:
-            logger.info("Loading tokenizer: %s", config.mms_model_name)
-            tokenizer = AutoTokenizer.from_pretrained(config.mms_model_name)
-            logger.info("Loading MMS model")
-            mms = VitsModel.from_pretrained(config.mms_model_name).to(device)
-            logger.info("Wrapping MMS model with HKLTrainerModel")
-            model = HKLTrainerModel(mms).to(device)
-            if os.path.exists(config.checkpoint_path):
-                logger.info("Loading checkpoint: %s", config.checkpoint_path)
-                checkpoint = torch.load(config.checkpoint_path, map_location=device)
-                model.load_state_dict(checkpoint["model"])
-                logger.info("Checkpoint loaded successfully")
-            else:
-                logger.error("Checkpoint missing: %s", config.checkpoint_path)
-                raise FileNotFoundError(config.checkpoint_path)
-            model.eval()
-            logger.info("Model ready for inference")
-            return cls(model, tokenizer, config)
-        except Exception as e:
-            logger.exception("Failed loading HKLVITS model: %s", str(e))
-            raise
+        ckpt = os.environ.get("HKL_CHECKPOINT") or config.checkpoint_path
+        if ckpt and Path(ckpt).is_dir() and (Path(ckpt) / "config.json").exists():
+            logger.info("Loading trained checkpoint %s", ckpt)
+            synth = Synthesizer.from_checkpoint(ckpt, device=device)
+            served = f"trained checkpoint: {ckpt}"
+        else:
+            logger.warning("No trained checkpoint directory found (%s); serving zero-shot MMS + normalizer (S0n)", ckpt)
+            synth = Synthesizer.from_mms(config.mms_model_name, MMS_REVISION, device=device)
+            served = f"zero-shot {config.mms_model_name} + Kannada normalizer (baseline S0n, not HKL)"
+        return cls(synth, config, served)
 
-    def synthesize(self, text: str):
-        try:
-            if self.config.normalize_before_inference:
-                text = self.normalizer.normalize(text)
-            if self.config.verbose:
-                logger.info(f"Normalized text: {text}")
-            inputs = self.tokenizer(
-                text, return_tensors=self.config.tokenizer_return_tensors
-            ).to(self.device)
-            logger.debug("Tokenization completed")
-            with torch.no_grad():
-                output = self.model.mms(
-                    input_ids=inputs.input_ids, attention_mask=inputs.attention_mask
-                )
-
-                wav = output.waveform.squeeze().cpu().numpy()
-            logger.info("Synthesis completed. Samples: %s", len(wav))
-            return wav
-        except Exception as e:
-            logger.exception("Synthesis failed: %s", str(e))
-            raise
+    def synthesize(self, text: str, speaker: str = None):
+        res = self.synth.synthesize(text, speaker=speaker, normalize=self.config.normalize_before_inference,
+                                    seed=utterance_seed(text))
+        if self.config.verbose:
+            logger.info("normalized: %s | %.2fs audio in %.3fs", res.normalized_text, res.seconds, res.latency_s)
+        return res.waveform
