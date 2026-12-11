@@ -1,20 +1,28 @@
 #!/usr/bin/env bash
-# One-time setup of the training GPU machine (Linux). Python >= 3.11 required (numpy 2.5 / pandas 3).
-#   bash scripts/setup_gpu_machine.sh                 # CUDA 12.8 wheels (RTX 30/40/50-series, A100, ...)
-#   CUDA_TAG=cu126 bash scripts/setup_gpu_machine.sh  # older driver
-# Re-running is safe: every step skips work that is already done.
+# One-time setup of the training GPU machine (Linux, e.g. an E2E Networks L40S node).
+#   bash scripts/setup_gpu_machine.sh                 # CUDA 12.8 wheels (L40S, A100, H100, RTX 30/40/50)
+#   CUDA_TAG=cu126 bash scripts/setup_gpu_machine.sh  # if the NVIDIA driver is older than 570
+# Needs only git, curl and an NVIDIA driver. Python 3.12 is installed privately with uv
+# (no sudo, independent of the OS Python). Re-running is safe: done steps are skipped.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PY=${PY:-python3}
 CUDA_TAG=${CUDA_TAG:-cu128}
+PYTHON_VERSION=${PYTHON_VERSION:-3.12}
 FINETUNE_COMMIT=6f3f51f4d667f5c3eef89484d151ffd39d2c2b89
 
-echo "== 1. virtual environment"
-[ -d .venv ] || $PY -m venv .venv
+echo "== 0. machine"
+nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv
+echo "CPUs: $(nproc)   free disk: $(df -h . | awk 'NR==2{print $4}')"
+
+echo "== 1. Python ${PYTHON_VERSION} + virtual environment (uv)"
+if ! command -v uv >/dev/null 2>&1; then
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+[ -d .venv ] || uv venv --seed --python "$PYTHON_VERSION" .venv
 source .venv/bin/activate
-python -m pip install -q --upgrade pip
-python -m pip install -q torch==2.11.0 torchaudio==2.11.0 --index-url "https://download.pytorch.org/whl/${CUDA_TAG}"
-python -m pip install -q -r requirements-research.txt
+uv pip install -q torch==2.11.0 torchaudio==2.11.0 --index-url "https://download.pytorch.org/whl/${CUDA_TAG}"
+uv pip install -q -r requirements-research.txt
 python - <<'EOF'
 import torch; print("torch", torch.__version__, "CUDA", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "")
 assert torch.cuda.is_available(), "CUDA not available: fix the driver / CUDA_TAG before training"
@@ -44,4 +52,6 @@ fi
 echo "== 5. tests"
 python -m pytest tests -q -p no:warnings
 
-echo "== done. Next: bash scripts/train.sh research/configs/pilot_S1_<date>.json"
+echo "== done."
+echo "Pilot (2 GPUs):   nohup bash scripts/run_parallel.sh research/configs/pilot_S1_*.json research/configs/pilot_S2_*.json > launcher.log 2>&1 &"
+echo "Progress:         bash scripts/run_status.sh"
