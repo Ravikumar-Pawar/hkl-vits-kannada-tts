@@ -22,7 +22,7 @@ SYSTEMS = {
     "S2+prosody": dict(hkl_prosody_aux=True),
     "A1": dict(hkl_use_phoneme_branch=False),
     "A3": dict(hkl_fusion="concat"),
-    "A4": dict(hkl_input="hidden"),
+    "A4": dict(hkl_input="hidden", hkl_grapheme_layers=3),  # must match research/configs/make_configs.py
     "A6": dict(hkl_inject="embedding", hkl_freeze_backbone=True),
 }
 

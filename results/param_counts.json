@@ -1,6 +1,6 @@
 {
   "base_checkpoint": "D:\\vit_kannada_project\\hkl-vits-kannada-tts\\checkpoints\\mms-tts-kan-train",
-  "frontend_version": "2.0.0",
+  "frontend_version": "2.0.1",
   "phoneme_vocab_size": 56,
   "systems": {
     "S1": {
@@ -59,14 +59,14 @@
       "generator_backbone": 39652144
     },
     "A4": {
-      "total": 88061047,
-      "trainable": 88061047,
-      "hkl_branch": 1678785,
+      "total": 88850807,
+      "trainable": 88850807,
+      "hkl_branch": 2468545,
       "prosody_head": 0,
       "discriminator": 46730118,
       "text_encoder_backbone": 6307008,
       "speaker_embedding": 9216,
-      "generator_total": 41330929,
+      "generator_total": 42120689,
       "generator_backbone": 39652144
     },
     "A6": {
