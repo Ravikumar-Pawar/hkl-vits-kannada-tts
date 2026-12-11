@@ -94,7 +94,7 @@ HKL_CHECKPOINT=results/runs/<run>/best python run.py # http://localhost:8080
 Status: `TODO` · `WIP` · `DONE` · `BLOCKED` · `DROPPED` (give the reason)
 
 **Current phase:** Phase 1 (re-planned 2026-11-12, PLAN v2)
-**Next action:** user gives the training/GPU plan; then GPU setup + pilot S1/S2. Transcripts are final, so full runs can start right after the pilots. Still open for Phase 2: gold sets + targeted test set (`research/gold/*.tsv`, 0/603 verified).
+**Next action:** user creates the E2E account (KYC), buys credits, launches a 4× L40S node, uploads the bundle, runs `scripts/setup_gpu_machine.sh`, then the pilot via `scripts/run_parallel.sh`. Transcripts are final, so full runs can start right after the pilots. Still open for Phase 2: gold sets + targeted test set (`research/gold/*.tsv`, 0/603 verified).
 **Schedule note (2026-12-11):** about one month behind PLAN §6 (no pilot run yet).
 
 ### Phase 1: Build & run (target 2026-11-12 → 12-06)
@@ -174,6 +174,7 @@ Status: `TODO` · `WIP` · `DONE` · `BLOCKED` · `DROPPED` (give the reason)
 - 2026-11-12: Own Kannada number engine instead of indic_numtowords. Reason: the library is wrong on 50/120 checked values (e.g. 250 -> ಇನ್ನೂ, 110 -> ನೂ).
 - 2026-11-12: Checkpoint selection = lowest `val_loss_mel_full` (deterministic full-utterance mel L1 on the val split). Upstream validated on train with a random slice.
 - 2026-11-12: MCD restricted to reference speech frames (energy within 40 dB of max); mcep = SPTK sp2mc/freqt (pysptk-equivalent). Reason: otherwise pauses dominated by the noise floor drive the score.
+- 2026-12-11: Training on **E2E Networks** (paid from project funds; college needs a GST invoice). Plan: one 4× L40S (48 GB) GPU node, ~₹408/h + 18 % GST (rate card, confirm live), prepaid credits. Setup → pilot S1+S2 on 2 GPUs → settings fixed → 10 full runs via `scripts/run_parallel.sh` (3 waves on 4 GPUs) → evaluation on the same node. Code transferred as `dataset/hkl-research-v2.bundle` (git bundle; no GitHub needed).
 - 2026-12-11: The 74 transcript fixes are final: the guide (Dr. Chandrika Prasad) confirmed all machine drafts correct and gave permission to proceed. Each row's `note` records this. Paper wording: "74 transcripts containing digits/Latin text were rewritten as spoken Kannada and checked by a native speaker (the project guide)".
 - 2026-11-13: Order = annotator fixes the 74 transcripts WHILE the pilots run; full runs start only after the fixes are imported (no retraining). If the fixes are late, the full runs go ahead without them and this is reported; never apply them mid-way through a set of runs.
 - 2026-11-12: Rejected the author's second claim that `hkl_vits_kannada_tts_20261111.ipynb` is "kind of completed" and paper-ready (Issues I1–I3). Keep PLAN (finetune-hf-vits, full VITS losses); port its G2P/normalizer fixes into P1.3 as a starting point.
