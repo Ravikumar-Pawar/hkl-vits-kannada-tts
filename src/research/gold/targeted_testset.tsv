@@ -1,0 +1,157 @@
+id	category	raw_text	proposed_normalized	expected_normalized_text	status	note
+tgt_number_01	number	ಈ ಹಳ್ಳಿಯಲ್ಲಿ 45 ಮನೆಗಳಿವೆ.	ಈ ಹಳ್ಳಿಯಲ್ಲಿ ನಲವತ್ತೈದು ಮನೆಗಳಿವೆ.		UNVERIFIED	
+tgt_number_02	number	ಈ ಹಳ್ಳಿಯಲ್ಲಿ 1,25,000 ಮನೆಗಳಿವೆ.	ಈ ಹಳ್ಳಿಯಲ್ಲಿ ಒಂದು ಲಕ್ಷದ ಇಪ್ಪತ್ತೈದು ಸಾವಿರ ಮನೆಗಳಿವೆ.		UNVERIFIED	
+tgt_number_03	number	ಈ ಹಳ್ಳಿಯಲ್ಲಿ 112 ಮನೆಗಳಿವೆ.	ಈ ಹಳ್ಳಿಯಲ್ಲಿ ನೂರ ಹನ್ನೆರಡು ಮನೆಗಳಿವೆ.		UNVERIFIED	
+tgt_number_04	number	ಈ ಹಳ್ಳಿಯಲ್ಲಿ 1250 ಮನೆಗಳಿವೆ.	ಈ ಹಳ್ಳಿಯಲ್ಲಿ ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ಮನೆಗಳಿವೆ.		UNVERIFIED	
+tgt_number_05	number	ತರಗತಿಯಲ್ಲಿ 1250 ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.	ತರಗತಿಯಲ್ಲಿ ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.		UNVERIFIED	
+tgt_number_06	number	ತರಗತಿಯಲ್ಲಿ 18 ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.	ತರಗತಿಯಲ್ಲಿ ಹದಿನೆಂಟು ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.		UNVERIFIED	
+tgt_number_07	number	ತರಗತಿಯಲ್ಲಿ 360 ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.	ತರಗತಿಯಲ್ಲಿ ಮುನ್ನೂರ ಅರವತ್ತು ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.		UNVERIFIED	
+tgt_number_08	number	ತರಗತಿಯಲ್ಲಿ 3,40,567 ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.	ತರಗತಿಯಲ್ಲಿ ಮೂರು ಲಕ್ಷದ ನಲವತ್ತು ಸಾವಿರದ ಐನೂರ ಅರವತ್ತೇಳು ವಿದ್ಯಾರ್ಥಿಗಳು ಇದ್ದಾರೆ.		UNVERIFIED	
+tgt_number_09	number	ಸಭೆಗೆ 1,25,000 ಜನರು ಬಂದಿದ್ದರು.	ಸಭೆಗೆ ಒಂದು ಲಕ್ಷದ ಇಪ್ಪತ್ತೈದು ಸಾವಿರ ಜನರು ಬಂದಿದ್ದರು.		UNVERIFIED	
+tgt_number_10	number	ಸಭೆಗೆ 12,000 ಜನರು ಬಂದಿದ್ದರು.	ಸಭೆಗೆ ಹನ್ನೆರಡು ಸಾವಿರ ಜನರು ಬಂದಿದ್ದರು.		UNVERIFIED	
+tgt_number_11	number	ಸಭೆಗೆ 360 ಜನರು ಬಂದಿದ್ದರು.	ಸಭೆಗೆ ಮುನ್ನೂರ ಅರವತ್ತು ಜನರು ಬಂದಿದ್ದರು.		UNVERIFIED	
+tgt_number_12	number	ಸಭೆಗೆ 112 ಜನರು ಬಂದಿದ್ದರು.	ಸಭೆಗೆ ನೂರ ಹನ್ನೆರಡು ಜನರು ಬಂದಿದ್ದರು.		UNVERIFIED	
+tgt_number_13	number	ಗ್ರಂಥಾಲಯದಲ್ಲಿ 45 ಪುಸ್ತಕಗಳಿವೆ.	ಗ್ರಂಥಾಲಯದಲ್ಲಿ ನಲವತ್ತೈದು ಪುಸ್ತಕಗಳಿವೆ.		UNVERIFIED	
+tgt_number_14	number	ಗ್ರಂಥಾಲಯದಲ್ಲಿ 112 ಪುಸ್ತಕಗಳಿವೆ.	ಗ್ರಂಥಾಲಯದಲ್ಲಿ ನೂರ ಹನ್ನೆರಡು ಪುಸ್ತಕಗಳಿವೆ.		UNVERIFIED	
+tgt_number_15	number	ಗ್ರಂಥಾಲಯದಲ್ಲಿ 3,40,567 ಪುಸ್ತಕಗಳಿವೆ.	ಗ್ರಂಥಾಲಯದಲ್ಲಿ ಮೂರು ಲಕ್ಷದ ನಲವತ್ತು ಸಾವಿರದ ಐನೂರ ಅರವತ್ತೇಳು ಪುಸ್ತಕಗಳಿವೆ.		UNVERIFIED	
+tgt_number_16	number	ಗ್ರಂಥಾಲಯದಲ್ಲಿ 4,500 ಪುಸ್ತಕಗಳಿವೆ.	ಗ್ರಂಥಾಲಯದಲ್ಲಿ ನಾಲ್ಕು ಸಾವಿರದ ಐನೂರು ಪುಸ್ತಕಗಳಿವೆ.		UNVERIFIED	
+tgt_number_17	number	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ 3,40,567.	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ ಮೂರು ಲಕ್ಷದ ನಲವತ್ತು ಸಾವಿರದ ಐನೂರ ಅರವತ್ತೇಳು.		UNVERIFIED	
+tgt_number_18	number	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ 7.	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ ಏಳು.		UNVERIFIED	
+tgt_number_19	number	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ 4,500.	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ ನಾಲ್ಕು ಸಾವಿರದ ಐನೂರು.		UNVERIFIED	
+tgt_number_20	number	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ 112.	ಈ ಊರಿನ ಜನಸಂಖ್ಯೆ ನೂರ ಹನ್ನೆರಡು.		UNVERIFIED	
+tgt_year_01	year	ಅವರು 1999ರಲ್ಲಿ ಜನಿಸಿದರು.	ಅವರು ಸಾವಿರದ ಒಂಬೈನೂರ ತೊಂಬತ್ತೊಂಬತ್ತರಲ್ಲಿ ಜನಿಸಿದರು.		UNVERIFIED	
+tgt_year_02	year	ಅವರು 1956ರಲ್ಲಿ ಜನಿಸಿದರು.	ಅವರು ಸಾವಿರದ ಒಂಬೈನೂರ ಐವತ್ತಾರರಲ್ಲಿ ಜನಿಸಿದರು.		UNVERIFIED	
+tgt_year_03	year	ಅವರು 2008ರಲ್ಲಿ ಜನಿಸಿದರು.	ಅವರು ಎರಡು ಸಾವಿರದ ಎಂಟರಲ್ಲಿ ಜನಿಸಿದರು.		UNVERIFIED	
+tgt_year_04	year	ಈ ಕಟ್ಟಡವನ್ನು 1947ರಲ್ಲಿ ಕಟ್ಟಲಾಯಿತು.	ಈ ಕಟ್ಟಡವನ್ನು ಸಾವಿರದ ಒಂಬೈನೂರ ನಲವತ್ತೇಳರಲ್ಲಿ ಕಟ್ಟಲಾಯಿತು.		UNVERIFIED	
+tgt_year_05	year	ಈ ಕಟ್ಟಡವನ್ನು 2024ರಲ್ಲಿ ಕಟ್ಟಲಾಯಿತು.	ಈ ಕಟ್ಟಡವನ್ನು ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತನಾಲ್ಕರಲ್ಲಿ ಕಟ್ಟಲಾಯಿತು.		UNVERIFIED	
+tgt_year_06	year	ಈ ಕಟ್ಟಡವನ್ನು 1999ರಲ್ಲಿ ಕಟ್ಟಲಾಯಿತು.	ಈ ಕಟ್ಟಡವನ್ನು ಸಾವಿರದ ಒಂಬೈನೂರ ತೊಂಬತ್ತೊಂಬತ್ತರಲ್ಲಿ ಕಟ್ಟಲಾಯಿತು.		UNVERIFIED	
+tgt_year_07	year	1999ರ ಚುನಾವಣೆಯಲ್ಲಿ ಅವರು ಗೆದ್ದರು.	ಸಾವಿರದ ಒಂಬೈನೂರ ತೊಂಬತ್ತೊಂಬತ್ತರ ಚುನಾವಣೆಯಲ್ಲಿ ಅವರು ಗೆದ್ದರು.		UNVERIFIED	
+tgt_year_08	year	2024ರ ಚುನಾವಣೆಯಲ್ಲಿ ಅವರು ಗೆದ್ದರು.	ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತನಾಲ್ಕರ ಚುನಾವಣೆಯಲ್ಲಿ ಅವರು ಗೆದ್ದರು.		UNVERIFIED	
+tgt_year_09	year	2008ರ ಚುನಾವಣೆಯಲ್ಲಿ ಅವರು ಗೆದ್ದರು.	ಎರಡು ಸಾವಿರದ ಎಂಟರ ಚುನಾವಣೆಯಲ್ಲಿ ಅವರು ಗೆದ್ದರು.		UNVERIFIED	
+tgt_currency_01	currency	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ₹4,500.	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ನಾಲ್ಕು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ.		UNVERIFIED	
+tgt_currency_02	currency	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ₹12,000.	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ಹನ್ನೆರಡು ಸಾವಿರ ರೂಪಾಯಿ.		UNVERIFIED	
+tgt_currency_03	currency	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ₹360.	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ಮುನ್ನೂರ ಅರವತ್ತು ರೂಪಾಯಿ.		UNVERIFIED	
+tgt_currency_04	currency	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ₹1250.	ಈ ಪೆನ್ನಿನ ಬೆಲೆ ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ.		UNVERIFIED	
+tgt_currency_05	currency	ಬಸ್ ಟಿಕೆಟ್ ದರ ₹1250 ಆಗಿದೆ.	ಬಸ್ ಟಿಕೆಟ್ ದರ ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಆಗಿದೆ.		UNVERIFIED	
+tgt_currency_06	currency	ಬಸ್ ಟಿಕೆಟ್ ದರ ₹3,40,567 ಆಗಿದೆ.	ಬಸ್ ಟಿಕೆಟ್ ದರ ಮೂರು ಲಕ್ಷದ ನಲವತ್ತು ಸಾವಿರದ ಐನೂರ ಅರವತ್ತೇಳು ರೂಪಾಯಿ ಆಗಿದೆ.		UNVERIFIED	
+tgt_currency_07	currency	ಬಸ್ ಟಿಕೆಟ್ ದರ ₹4,500 ಆಗಿದೆ.	ಬಸ್ ಟಿಕೆಟ್ ದರ ನಾಲ್ಕು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ ಆಗಿದೆ.		UNVERIFIED	
+tgt_currency_08	currency	ಬಸ್ ಟಿಕೆಟ್ ದರ ₹18 ಆಗಿದೆ.	ಬಸ್ ಟಿಕೆಟ್ ದರ ಹದಿನೆಂಟು ರೂಪಾಯಿ ಆಗಿದೆ.		UNVERIFIED	
+tgt_currency_09	currency	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ₹4,500 ಖರ್ಚು ಮಾಡಿದರು.	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ನಾಲ್ಕು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ ಖರ್ಚು ಮಾಡಿದರು.		UNVERIFIED	
+tgt_currency_10	currency	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ₹1250 ಖರ್ಚು ಮಾಡಿದರು.	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಖರ್ಚು ಮಾಡಿದರು.		UNVERIFIED	
+tgt_currency_11	currency	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ₹18 ಖರ್ಚು ಮಾಡಿದರು.	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಹದಿನೆಂಟು ರೂಪಾಯಿ ಖರ್ಚು ಮಾಡಿದರು.		UNVERIFIED	
+tgt_currency_12	currency	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ₹1,25,000 ಖರ್ಚು ಮಾಡಿದರು.	ಅಮ್ಮ ಅಂಗಡಿಯಲ್ಲಿ ಒಂದು ಲಕ್ಷದ ಇಪ್ಪತ್ತೈದು ಸಾವಿರ ರೂಪಾಯಿ ಖರ್ಚು ಮಾಡಿದರು.		UNVERIFIED	
+tgt_currency_13	currency	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ₹4,500 ಸಂಬಳ ಸಿಗುತ್ತದೆ.	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ನಾಲ್ಕು ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ ಸಂಬಳ ಸಿಗುತ್ತದೆ.		UNVERIFIED	
+tgt_currency_14	currency	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ₹45 ಸಂಬಳ ಸಿಗುತ್ತದೆ.	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ನಲವತ್ತೈದು ರೂಪಾಯಿ ಸಂಬಳ ಸಿಗುತ್ತದೆ.		UNVERIFIED	
+tgt_currency_15	currency	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ₹1250 ಸಂಬಳ ಸಿಗುತ್ತದೆ.	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ಸಾವಿರದ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಸಂಬಳ ಸಿಗುತ್ತದೆ.		UNVERIFIED	
+tgt_currency_16	currency	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ₹18 ಸಂಬಳ ಸಿಗುತ್ತದೆ.	ಅವನಿಗೆ ತಿಂಗಳಿಗೆ ಹದಿನೆಂಟು ರೂಪಾಯಿ ಸಂಬಳ ಸಿಗುತ್ತದೆ.		UNVERIFIED	
+tgt_date_01	date	ಪರೀಕ್ಷೆ 31/12/2025 ರಂದು ನಡೆಯಲಿದೆ.	ಪರೀಕ್ಷೆ ಮೂವತ್ತೊಂದನೇ ಡಿಸೆಂಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತೈದರಂದು ನಡೆಯಲಿದೆ.		UNVERIFIED	
+tgt_date_02	date	ಪರೀಕ್ಷೆ 15/08/2025 ರಂದು ನಡೆಯಲಿದೆ.	ಪರೀಕ್ಷೆ ಹದಿನೈದನೇ ಆಗಸ್ಟ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತೈದರಂದು ನಡೆಯಲಿದೆ.		UNVERIFIED	
+tgt_date_03	date	ಪರೀಕ್ಷೆ 26-01-2026 ರಂದು ನಡೆಯಲಿದೆ.	ಪರೀಕ್ಷೆ ಇಪ್ಪತ್ತಾರನೇ ಜನವರಿ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರರಂದು ನಡೆಯಲಿದೆ.		UNVERIFIED	
+tgt_date_04	date	ಅವರ ಮದುವೆ 15/08/2025 ರಂದು ಆಯಿತು.	ಅವರ ಮದುವೆ ಹದಿನೈದನೇ ಆಗಸ್ಟ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತೈದರಂದು ಆಯಿತು.		UNVERIFIED	
+tgt_date_05	date	ಅವರ ಮದುವೆ 02/10/2024 ರಂದು ಆಯಿತು.	ಅವರ ಮದುವೆ ಎರಡನೇ ಅಕ್ಟೋಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತನಾಲ್ಕರಂದು ಆಯಿತು.		UNVERIFIED	
+tgt_date_06	date	ಅವರ ಮದುವೆ 31/12/2025 ರಂದು ಆಯಿತು.	ಅವರ ಮದುವೆ ಮೂವತ್ತೊಂದನೇ ಡಿಸೆಂಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತೈದರಂದು ಆಯಿತು.		UNVERIFIED	
+tgt_date_07	date	ಶಾಲೆ 26-01-2026 ರಿಂದ ಪುನರಾರಂಭವಾಗುತ್ತದೆ.	ಶಾಲೆ ಇಪ್ಪತ್ತಾರನೇ ಜನವರಿ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರರಿಂದ ಪುನರಾರಂಭವಾಗುತ್ತದೆ.		UNVERIFIED	
+tgt_date_08	date	ಶಾಲೆ 31/12/2025 ರಿಂದ ಪುನರಾರಂಭವಾಗುತ್ತದೆ.	ಶಾಲೆ ಮೂವತ್ತೊಂದನೇ ಡಿಸೆಂಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತೈದರಿಂದ ಪುನರಾರಂಭವಾಗುತ್ತದೆ.		UNVERIFIED	
+tgt_date_09	date	ಶಾಲೆ 02/10/2024 ರಿಂದ ಪುನರಾರಂಭವಾಗುತ್ತದೆ.	ಶಾಲೆ ಎರಡನೇ ಅಕ್ಟೋಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತನಾಲ್ಕರಿಂದ ಪುನರಾರಂಭವಾಗುತ್ತದೆ.		UNVERIFIED	
+tgt_time_01	time	ರೈಲು 6:30ಕ್ಕೆ ಹೊರಡುತ್ತದೆ.	ರೈಲು ಆರೂವರೆ ಗಂಟೆಗೆ ಹೊರಡುತ್ತದೆ.		UNVERIFIED	
+tgt_time_02	time	ರೈಲು 10:00ಕ್ಕೆ ಹೊರಡುತ್ತದೆ.	ರೈಲು ಹತ್ತು ಗಂಟೆಗೆ ಹೊರಡುತ್ತದೆ.		UNVERIFIED	
+tgt_time_03	time	ರೈಲು 9:15ಕ್ಕೆ ಹೊರಡುತ್ತದೆ.	ರೈಲು ಒಂಬತ್ತು ಗಂಟೆ ಹದಿನೈದು ನಿಮಿಷಕ್ಕೆ ಹೊರಡುತ್ತದೆ.		UNVERIFIED	
+tgt_time_04	time	ಸಭೆಯ ಸಮಯ 10:00 ಆಗಿದೆ.	ಸಭೆಯ ಸಮಯ ಹತ್ತು ಗಂಟೆ ಆಗಿದೆ.		UNVERIFIED	
+tgt_time_05	time	ಸಭೆಯ ಸಮಯ 6:30 ಆಗಿದೆ.	ಸಭೆಯ ಸಮಯ ಆರೂವರೆ ಗಂಟೆ ಆಗಿದೆ.		UNVERIFIED	
+tgt_time_06	time	ಸಭೆಯ ಸಮಯ 5:45 ಆಗಿದೆ.	ಸಭೆಯ ಸಮಯ ಐದು ಗಂಟೆ ನಲವತ್ತೈದು ನಿಮಿಷ ಆಗಿದೆ.		UNVERIFIED	
+tgt_time_07	time	ನಾನು ಪ್ರತಿದಿನ 6:30ಕ್ಕೆ ಏಳುತ್ತೇನೆ.	ನಾನು ಪ್ರತಿದಿನ ಆರೂವರೆ ಗಂಟೆಗೆ ಏಳುತ್ತೇನೆ.		UNVERIFIED	
+tgt_time_08	time	ನಾನು ಪ್ರತಿದಿನ 5:45ಕ್ಕೆ ಏಳುತ್ತೇನೆ.	ನಾನು ಪ್ರತಿದಿನ ಐದು ಗಂಟೆ ನಲವತ್ತೈದು ನಿಮಿಷಕ್ಕೆ ಏಳುತ್ತೇನೆ.		UNVERIFIED	
+tgt_time_09	time	ನಾನು ಪ್ರತಿದಿನ 10:00ಕ್ಕೆ ಏಳುತ್ತೇನೆ.	ನಾನು ಪ್ರತಿದಿನ ಹತ್ತು ಗಂಟೆಗೆ ಏಳುತ್ತೇನೆ.		UNVERIFIED	
+tgt_phone_01	phone	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ 9845012345.	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಒಂಬತ್ತು ಎಂಟು ನಾಲ್ಕು ಐದು ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು.		UNVERIFIED	
+tgt_phone_02	phone	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ 080 2222 3333.	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸೊನ್ನೆ ಎಂಟು ಸೊನ್ನೆ ಎರಡು ಎರಡು ಎರಡು ಎರಡು ಮೂರು ಮೂರು ಮೂರು ಮೂರು.		UNVERIFIED	
+tgt_phone_03	phone	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ 1800 425 1234.	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಒಂದು ಎಂಟು ಸೊನ್ನೆ ಸೊನ್ನೆ ನಾಲ್ಕು ಎರಡು ಐದು ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು.		UNVERIFIED	
+tgt_phone_04	phone	ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆ 9845012345 ಗೆ ಕರೆ ಮಾಡಿ.	ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆ ಒಂಬತ್ತು ಎಂಟು ನಾಲ್ಕು ಐದು ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಗೆ ಕರೆ ಮಾಡಿ.		UNVERIFIED	
+tgt_phone_05	phone	ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆ 080 2222 3333 ಗೆ ಕರೆ ಮಾಡಿ.	ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆ ಸೊನ್ನೆ ಎಂಟು ಸೊನ್ನೆ ಎರಡು ಎರಡು ಎರಡು ಎರಡು ಮೂರು ಮೂರು ಮೂರು ಮೂರಕ್ಕೆ ಕರೆ ಮಾಡಿ.		UNVERIFIED	
+tgt_phone_06	phone	ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆ 1800 425 1234 ಗೆ ಕರೆ ಮಾಡಿ.	ಸಹಾಯವಾಣಿ ಸಂಖ್ಯೆ ಒಂದು ಎಂಟು ಸೊನ್ನೆ ಸೊನ್ನೆ ನಾಲ್ಕು ಎರಡು ಐದು ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕಕ್ಕೆ ಕರೆ ಮಾಡಿ.		UNVERIFIED	
+tgt_phone_07	phone	ಓಟಿಪಿ 482913 ಅನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.	ಓಟಿಪಿ ನಾಲ್ಕು ಲಕ್ಷದ ಎಂಬತ್ತೆರಡು ಸಾವಿರದ ಒಂಬೈನೂರ ಹದಿಮೂರನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.		UNVERIFIED	
+tgt_phone_08	phone	ಓಟಿಪಿ 905117 ಅನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.	ಓಟಿಪಿ ಒಂಬತ್ತು ಲಕ್ಷದ ಐದು ಸಾವಿರದ ನೂರ ಹದಿನೇಳನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.		UNVERIFIED	
+tgt_percent_decimal_01	percent_decimal	ಈ ವರ್ಷ ಮಳೆ 12.5% ಹೆಚ್ಚಾಗಿದೆ.	ಈ ವರ್ಷ ಮಳೆ ಶೇಕಡಾ ಹನ್ನೆರಡು ದಶಮಾಂಶ ಐದು ಹೆಚ್ಚಾಗಿದೆ.		UNVERIFIED	
+tgt_percent_decimal_02	percent_decimal	ಈ ವರ್ಷ ಮಳೆ 40% ಹೆಚ್ಚಾಗಿದೆ.	ಈ ವರ್ಷ ಮಳೆ ಶೇಕಡಾ ನಲವತ್ತು ಹೆಚ್ಚಾಗಿದೆ.		UNVERIFIED	
+tgt_percent_decimal_03	percent_decimal	ಈ ವರ್ಷ ಮಳೆ 7.25% ಹೆಚ್ಚಾಗಿದೆ.	ಈ ವರ್ಷ ಮಳೆ ಶೇಕಡಾ ಏಳು ದಶಮಾಂಶ ಎರಡು ಐದು ಹೆಚ್ಚಾಗಿದೆ.		UNVERIFIED	
+tgt_percent_decimal_04	percent_decimal	ಅವನ ಜ್ವರ 98.6 ಡಿಗ್ರಿ ಇದೆ.	ಅವನ ಜ್ವರ ತೊಂಬತ್ತೆಂಟು ದಶಮಾಂಶ ಆರು ಡಿಗ್ರಿ ಇದೆ.		UNVERIFIED	
+tgt_percent_decimal_05	percent_decimal	ಅವನ ಜ್ವರ 101.2 ಡಿಗ್ರಿ ಇದೆ.	ಅವನ ಜ್ವರ ನೂರ ಒಂದು ದಶಮಾಂಶ ಎರಡು ಡಿಗ್ರಿ ಇದೆ.		UNVERIFIED	
+tgt_percent_decimal_06	percent_decimal	ಬಡ್ಡಿ ದರ ಶೇ. 12.5 ಆಗಿದೆ.	ಬಡ್ಡಿ ದರ ಶೇಕಡಾ ಹನ್ನೆರಡು ದಶಮಾಂಶ ಐದು ಆಗಿದೆ.		UNVERIFIED	
+tgt_percent_decimal_07	percent_decimal	ಬಡ್ಡಿ ದರ ಶೇ. 40 ಆಗಿದೆ.	ಬಡ್ಡಿ ದರ ಶೇಕಡಾ ನಲವತ್ತು ಆಗಿದೆ.		UNVERIFIED	
+tgt_percent_decimal_08	percent_decimal	ಬಡ್ಡಿ ದರ ಶೇ. 7.25 ಆಗಿದೆ.	ಬಡ್ಡಿ ದರ ಶೇಕಡಾ ಏಳು ದಶಮಾಂಶ ಎರಡು ಐದು ಆಗಿದೆ.		UNVERIFIED	
+tgt_percent_decimal_09	percent_decimal	ಅವಳು 2 1/2 ಕೆ.ಜಿ. ಅಕ್ಕಿ ತಂದಳು.	ಅವಳು ಎರಡೂವರೆ ಕೆಜಿ ಅಕ್ಕಿ ತಂದಳು.		UNVERIFIED	
+tgt_percent_decimal_10	percent_decimal	ಅವಳು 1/2 ಕೆ.ಜಿ. ಅಕ್ಕಿ ತಂದಳು.	ಅವಳು ಅರ್ಧ ಕೆಜಿ ಅಕ್ಕಿ ತಂದಳು.		UNVERIFIED	
+tgt_acronym_english_01	acronym_english	ನಾನು GPS ಬಳಸಿ ದಾರಿ ಕಂಡುಹಿಡಿದೆ.	ನಾನು ಜಿ ಪಿ ಎಸ್ ಬಳಸಿ ದಾರಿ ಕಂಡುಹಿಡಿದೆ.		UNVERIFIED	
+tgt_acronym_english_02	acronym_english	ಅವರು ATM ನಿಂದ ಹಣ ತೆಗೆದರು.	ಅವರು ಎ ಟಿ ಎಂ ನಿಂದ ಹಣ ತೆಗೆದರು.		UNVERIFIED	
+tgt_acronym_english_03	acronym_english	ISRO ಹೊಸ ಉಪಗ್ರಹ ಉಡಾಯಿಸಿತು.	ಐ ಎಸ್ ಆರ್ ಒ ಹೊಸ ಉಪಗ್ರಹ ಉಡಾಯಿಸಿತು.		UNVERIFIED	
+tgt_acronym_english_04	acronym_english	KSRTC ಬಸ್ ತಡವಾಗಿ ಬಂತು.	ಕೆ ಎಸ್ ಆರ್ ಟಿ ಸಿ ಬಸ್ ತಡವಾಗಿ ಬಂತು.		UNVERIFIED	
+tgt_acronym_english_05	acronym_english	ನನ್ನ laptop ಕೆಟ್ಟು ಹೋಗಿದೆ.	ನನ್ನ ಲ್ಯಾಪ್ಟಾಪ್ ಕೆಟ್ಟು ಹೋಗಿದೆ.		UNVERIFIED	
+tgt_acronym_english_06	acronym_english	ಇಂದು online class ಇದೆ.	ಇಂದು ಆನ್ಲೈನ್ ಕ್ಲಾಸ್ ಇದೆ.		UNVERIFIED	
+tgt_acronym_english_07	acronym_english	ನಾನು UPI ಮೂಲಕ ಹಣ ಕಳುಹಿಸಿದೆ.	ನಾನು ಯು ಪಿ ಐ ಮೂಲಕ ಹಣ ಕಳುಹಿಸಿದೆ.		UNVERIFIED	
+tgt_acronym_english_08	acronym_english	ಅವನು software engineer ಆಗಿ ಕೆಲಸ ಮಾಡುತ್ತಾನೆ.	ಅವನು ಸಾಫ್ಟ್ವೇರ್ ಎಂಜಿನಿಯರ್ ಆಗಿ ಕೆಲಸ ಮಾಡುತ್ತಾನೆ.		UNVERIFIED	
+tgt_acronym_english_09	acronym_english	ನಿನ್ನೆ T20 ಪಂದ್ಯ ನೋಡಿದೆ.	ನಿನ್ನೆ ಟಿ ಇಪ್ಪತ್ತು ಪಂದ್ಯ ನೋಡಿದೆ.		UNVERIFIED	
+tgt_acronym_english_10	acronym_english	ದಯವಿಟ್ಟು ನಿಮ್ಮ password ಬದಲಿಸಿ.	ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪಾಸ್ವರ್ಡ್ ಬದಲಿಸಿ.		UNVERIFIED	
+tgt_acronym_english_11	acronym_english	BMTC ಬಸ್ ಪಾಸ್ ಸಿಕ್ಕಿತು.	ಬಿ ಎಂ ಟಿ ಸಿ ಬಸ್ ಪಾಸ್ ಸಿಕ್ಕಿತು.		UNVERIFIED	
+tgt_acronym_english_12	acronym_english	ನಮ್ಮ college ನಲ್ಲಿ ಸಮಾರಂಭ ಇದೆ.	ನಮ್ಮ ಕಾಲೇಜ್ ನಲ್ಲಿ ಸಮಾರಂಭ ಇದೆ.		UNVERIFIED	
+tgt_acronym_english_13	acronym_english	ಅವರು ಬ್ಯಾಂಕ್ account ತೆರೆದರು.	ಅವರು ಬ್ಯಾಂಕ್ ಅಕೌಂಟ್ ತೆರೆದರು.		UNVERIFIED	
+tgt_acronym_english_14	acronym_english	ನನಗೆ ಒಂದು message ಬಂತು.	ನನಗೆ ಒಂದು ಮೆಸೇಜ್ ಬಂತು.		UNVERIFIED	
+tgt_acronym_english_15	acronym_english	ಡಾ. ರಾವ್ ಇಂದು ರಜೆಯಲ್ಲಿದ್ದಾರೆ.	ಡಾಕ್ಟರ್ ರಾವ್ ಇಂದು ರಜೆಯಲ್ಲಿದ್ದಾರೆ.		UNVERIFIED	
+tgt_conjunct_01	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸ್ತ್ರೀ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸ್ತ್ರೀ.		UNVERIFIED	
+tgt_conjunct_02	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕ್ಷೇತ್ರ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕ್ಷೇತ್ರ.		UNVERIFIED	
+tgt_conjunct_03	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ವಿಜ್ಞಾನ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ವಿಜ್ಞಾನ.		UNVERIFIED	
+tgt_conjunct_04	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಪ್ರಶ್ನೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಪ್ರಶ್ನೆ.		UNVERIFIED	
+tgt_conjunct_05	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸ್ವಾತಂತ್ರ್ಯ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸ್ವಾತಂತ್ರ್ಯ.		UNVERIFIED	
+tgt_conjunct_06	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ರಾಷ್ಟ್ರೀಯ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ರಾಷ್ಟ್ರೀಯ.		UNVERIFIED	
+tgt_conjunct_07	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಉತ್ಸಾಹ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಉತ್ಸಾಹ.		UNVERIFIED	
+tgt_conjunct_08	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸಂಸ್ಕೃತಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸಂಸ್ಕೃತಿ.		UNVERIFIED	
+tgt_conjunct_09	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಅಧ್ಯಕ್ಷ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಅಧ್ಯಕ್ಷ.		UNVERIFIED	
+tgt_conjunct_10	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಪ್ರಾರ್ಥನೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಪ್ರಾರ್ಥನೆ.		UNVERIFIED	
+tgt_conjunct_11	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ವ್ಯಕ್ತಿತ್ವ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ವ್ಯಕ್ತಿತ್ವ.		UNVERIFIED	
+tgt_conjunct_12	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸ್ಪರ್ಧೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸ್ಪರ್ಧೆ.		UNVERIFIED	
+tgt_conjunct_13	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ದ್ವೀಪ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ದ್ವೀಪ.		UNVERIFIED	
+tgt_conjunct_14	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಶ್ರದ್ಧೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಶ್ರದ್ಧೆ.		UNVERIFIED	
+tgt_conjunct_15	conjunct	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಆಶ್ಚರ್ಯ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಆಶ್ಚರ್ಯ.		UNVERIFIED	
+tgt_geminate_01	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಅಕ್ಕ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಅಕ್ಕ.		UNVERIFIED	
+tgt_geminate_02	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಅಪ್ಪ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಅಪ್ಪ.		UNVERIFIED	
+tgt_geminate_03	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಅಮ್ಮ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಅಮ್ಮ.		UNVERIFIED	
+tgt_geminate_04	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಹಳ್ಳಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಹಳ್ಳಿ.		UNVERIFIED	
+tgt_geminate_05	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಬೆಕ್ಕು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಬೆಕ್ಕು.		UNVERIFIED	
+tgt_geminate_06	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕಲ್ಲು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕಲ್ಲು.		UNVERIFIED	
+tgt_geminate_07	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಹಣ್ಣು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಹಣ್ಣು.		UNVERIFIED	
+tgt_geminate_08	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಎತ್ತು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಎತ್ತು.		UNVERIFIED	
+tgt_geminate_09	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಮುತ್ತು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಮುತ್ತು.		UNVERIFIED	
+tgt_geminate_10	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಹಗ್ಗ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಹಗ್ಗ.		UNVERIFIED	
+tgt_geminate_11	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಬೆಟ್ಟ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಬೆಟ್ಟ.		UNVERIFIED	
+tgt_geminate_12	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕಟ್ಟಡ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕಟ್ಟಡ.		UNVERIFIED	
+tgt_geminate_13	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ದೊಡ್ಡ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ದೊಡ್ಡ.		UNVERIFIED	
+tgt_geminate_14	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಮಕ್ಕಳು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಮಕ್ಕಳು.		UNVERIFIED	
+tgt_geminate_15	geminate	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಗುಡ್ಡ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಗುಡ್ಡ.		UNVERIFIED	
+tgt_long_vowel_01	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕಾಲು ಮತ್ತು ಕಲೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕಾಲು ಮತ್ತು ಕಲೆ.		UNVERIFIED	
+tgt_long_vowel_02	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಮಾಲೆ ಮತ್ತು ಮಲೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಮಾಲೆ ಮತ್ತು ಮಲೆ.		UNVERIFIED	
+tgt_long_vowel_03	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ದೀಪ ಮತ್ತು ದಿನ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ದೀಪ ಮತ್ತು ದಿನ.		UNVERIFIED	
+tgt_long_vowel_04	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸೂರ್ಯ ಮತ್ತು ಸುರ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸೂರ್ಯ ಮತ್ತು ಸುರ.		UNVERIFIED	
+tgt_long_vowel_05	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಓದು ಮತ್ತು ಒಡೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಓದು ಮತ್ತು ಒಡೆ.		UNVERIFIED	
+tgt_long_vowel_06	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಏಳು ಮತ್ತು ಎಲೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಏಳು ಮತ್ತು ಎಲೆ.		UNVERIFIED	
+tgt_long_vowel_07	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಊರು ಮತ್ತು ಉರಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಊರು ಮತ್ತು ಉರಿ.		UNVERIFIED	
+tgt_long_vowel_08	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಈಗ ಮತ್ತು ಇದು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಈಗ ಮತ್ತು ಇದು.		UNVERIFIED	
+tgt_long_vowel_09	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕೇಳು ಮತ್ತು ಕೆಲಸ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕೇಳು ಮತ್ತು ಕೆಲಸ.		UNVERIFIED	
+tgt_long_vowel_10	long_vowel	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಬೇಡ ಮತ್ತು ಬೆಳಕು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಬೇಡ ಮತ್ತು ಬೆಳಕು.		UNVERIFIED	
+tgt_anusvara_01	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸಂಗೀತ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸಂಗೀತ.		UNVERIFIED	
+tgt_anusvara_02	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಪಂಚಾಯಿತಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಪಂಚಾಯಿತಿ.		UNVERIFIED	
+tgt_anusvara_03	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕಂಠ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕಂಠ.		UNVERIFIED	
+tgt_anusvara_04	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಅಂತ್ಯ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಅಂತ್ಯ.		UNVERIFIED	
+tgt_anusvara_05	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಕಂಬ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಕಂಬ.		UNVERIFIED	
+tgt_anusvara_06	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸಂಸಾರ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸಂಸಾರ.		UNVERIFIED	
+tgt_anusvara_07	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸಂಯಮ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸಂಯಮ.		UNVERIFIED	
+tgt_anusvara_08	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಸಂವಾದ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಸಂವಾದ.		UNVERIFIED	
+tgt_anusvara_09	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಶಂಖ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಶಂಖ.		UNVERIFIED	
+tgt_anusvara_10	anusvara	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಗಂಗಾ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಗಂಗಾ.		UNVERIFIED	
+tgt_rare_letter_01	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಋತು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಋತು.		UNVERIFIED	
+tgt_rare_letter_02	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಋಷಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಋಷಿ.		UNVERIFIED	
+tgt_rare_letter_03	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಝರಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಝರಿ.		UNVERIFIED	
+tgt_rare_letter_04	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಛತ್ರಿ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಛತ್ರಿ.		UNVERIFIED	
+tgt_rare_letter_05	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಔಷಧ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಔಷಧ.		UNVERIFIED	
+tgt_rare_letter_06	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಢಮರು.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಢಮರು.		UNVERIFIED	
+tgt_rare_letter_07	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಘಟನೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಘಟನೆ.		UNVERIFIED	
+tgt_rare_letter_08	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಫಲ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಫಲ.		UNVERIFIED	
+tgt_rare_letter_09	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ಠಾಣೆ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ಠಾಣೆ.		UNVERIFIED	
+tgt_rare_letter_10	rare_letter	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ: ದುಃಖ.	ಈ ಪದವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಓದಿ, ದುಃಖ.		UNVERIFIED	

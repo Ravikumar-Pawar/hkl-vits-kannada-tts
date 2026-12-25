@@ -1,0 +1,71 @@
+"""Check that the data on this machine is exactly the data the committed manifests describe.
+
+* raw files and manifests match manifests/SHA256SUMS,
+* every manifest wav exists and its duration matches the manifest (+-1 ms),
+* no sentence or id is shared between train and val/test (P2.1a leakage check),
+* every wav is 16 kHz mono (P2.1b).
+
+Writes results/data_check.json. Run after prepare_openslr79.py on any new machine; never re-run
+make_split.py there (the split is fixed and committed).
+
+Usage:
+    python src/research/data/verify_data.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from research.data.common import MANIFEST_DIR, REPO_ROOT, RESULTS_DIR, read_csv, sha256_of  # noqa: E402
+
+
+def main() -> None:
+    import soundfile as sf
+
+    problems: list[str] = []
+    for line in (MANIFEST_DIR / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        h, p = line.split(maxsplit=1)
+        path = REPO_ROOT / p
+        if not path.exists():
+            problems.append(f"missing {p}")
+        elif sha256_of(path) != h:
+            problems.append(f"hash mismatch {p}")
+
+    splits = {k: read_csv(MANIFEST_DIR / f"{k}.csv") for k in ("train", "val", "test")}
+    n_checked = 0
+    for name, rows in splits.items():
+        for r in rows:
+            p = REPO_ROOT / r["wav_path"]
+            if not p.exists():
+                problems.append(f"missing wav {r['wav_path']}"); continue
+            info = sf.info(str(p))
+            if info.samplerate != 16000 or info.channels != 1:
+                problems.append(f"{r['id']}: {info.samplerate} Hz, {info.channels} ch")
+            if abs(info.frames / info.samplerate - float(r["duration_s"])) > 0.001:
+                problems.append(f"{r['id']}: duration {info.frames / info.samplerate:.4f} != manifest {r['duration_s']}")
+            n_checked += 1
+    train_ids = {r["id"] for r in splits["train"]}
+    train_txt = {r["text_raw"] for r in splits["train"]}
+    leaks = {k: [r["id"] for r in splits[k] if r["id"] in train_ids or r["text_raw"] in train_txt] for k in ("val", "test")}
+    vt = {r["text_raw"] for r in splits["val"]} & {r["text_raw"] for r in splits["test"]}
+    for k, v in leaks.items():
+        if v:
+            problems.append(f"{len(v)} {k} items leak into train, e.g. {v[:3]}")
+    if vt:
+        problems.append(f"{len(vt)} sentences shared by val and test")
+
+    report = {"n_wavs_checked": n_checked, "counts": {k: len(v) for k, v in splits.items()},
+              "leakage": {k: len(v) for k, v in leaks.items()}, "val_test_shared_sentences": len(vt),
+              "problems": problems[:50], "n_problems": len(problems), "ok": not problems}
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (RESULTS_DIR / "data_check.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("n_wavs_checked", "counts", "leakage", "n_problems", "ok")}, indent=2))
+    if problems:
+        print("\n".join(problems[:20]))
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+# Hashed data files must stay byte-identical on every machine (manifests/SHA256SUMS).
+manifests/** -text
+# Shell scripts must keep LF line endings to run on Linux GPU machines.
+*.sh text eol=lf

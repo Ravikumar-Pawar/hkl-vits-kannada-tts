@@ -1,0 +1,148 @@
+id	category	raw	proposed	expected	status	note
+norm_cardinal_01	cardinal	7	ಏಳು		UNVERIFIED	
+norm_cardinal_02	cardinal	13	ಹದಿಮೂರು		UNVERIFIED	
+norm_cardinal_03	cardinal	19	ಹತ್ತೊಂಬತ್ತು		UNVERIFIED	
+norm_cardinal_04	cardinal	40	ನಲವತ್ತು		UNVERIFIED	
+norm_cardinal_05	cardinal	68	ಅರವತ್ತೆಂಟು		UNVERIFIED	
+norm_cardinal_06	cardinal	99	ತೊಂಬತ್ತೊಂಬತ್ತು		UNVERIFIED	
+norm_cardinal_07	cardinal	100	ನೂರು		UNVERIFIED	
+norm_cardinal_08	cardinal	105	ನೂರ ಐದು		UNVERIFIED	
+norm_cardinal_09	cardinal	250	ಇನ್ನೂರ ಐವತ್ತು		UNVERIFIED	
+norm_cardinal_10	cardinal	999	ಒಂಬೈನೂರ ತೊಂಬತ್ತೊಂಬತ್ತು		UNVERIFIED	
+norm_cardinal_11	cardinal	1000	ಒಂದು ಸಾವಿರ		UNVERIFIED	
+norm_cardinal_12	cardinal	1001	ಸಾವಿರದ ಒಂದು		UNVERIFIED	
+norm_cardinal_13	cardinal	1500	ಸಾವಿರದ ಐನೂರು		UNVERIFIED	
+norm_cardinal_14	cardinal	2026	ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರು		UNVERIFIED	
+norm_cardinal_15	cardinal	10000	ಹತ್ತು ಸಾವಿರ		UNVERIFIED	
+norm_cardinal_16	cardinal	45678	ನಲವತ್ತೈದು ಸಾವಿರದ ಆರುನೂರ ಎಪ್ಪತ್ತೆಂಟು		UNVERIFIED	
+norm_cardinal_17	cardinal	100000	ಒಂದು ಲಕ್ಷ		UNVERIFIED	
+norm_cardinal_18	cardinal	250000	ಎರಡು ಲಕ್ಷದ ಐವತ್ತು ಸಾವಿರ		UNVERIFIED	
+norm_cardinal_19	cardinal	1234567	ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು		UNVERIFIED	
+norm_cardinal_20	cardinal	10000000	ಒಂದು ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ ಸೊನ್ನೆ		UNVERIFIED	
+norm_grouped_01	grouped	1,000	ಒಂದು ಸಾವಿರ		UNVERIFIED	
+norm_grouped_02	grouped	10,000	ಹತ್ತು ಸಾವಿರ		UNVERIFIED	
+norm_grouped_03	grouped	1,00,000	ಒಂದು ಲಕ್ಷ		UNVERIFIED	
+norm_grouped_04	grouped	12,50,000	ಹನ್ನೆರಡು ಲಕ್ಷದ ಐವತ್ತು ಸಾವಿರ		UNVERIFIED	
+norm_grouped_05	grouped	1,000,000	ಹತ್ತು ಲಕ್ಷ		UNVERIFIED	
+norm_grouped_06	grouped	3,45,678	ಮೂರು ಲಕ್ಷದ ನಲವತ್ತೈದು ಸಾವಿರದ ಆರುನೂರ ಎಪ್ಪತ್ತೆಂಟು		UNVERIFIED	
+norm_year_suffix_01	year_suffix	1947ರಲ್ಲಿ	ಸಾವಿರದ ಒಂಬೈನೂರ ನಲವತ್ತೇಳರಲ್ಲಿ		UNVERIFIED	
+norm_year_suffix_02	year_suffix	2001ರ	ಎರಡು ಸಾವಿರದ ಒಂದರ		UNVERIFIED	
+norm_year_suffix_03	year_suffix	1999ರಿಂದ	ಸಾವಿರದ ಒಂಬೈನೂರ ತೊಂಬತ್ತೊಂಬತ್ತರಿಂದ		UNVERIFIED	
+norm_year_suffix_04	year_suffix	2020ರವರೆಗೆ	ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತರವರೆಗೆ		UNVERIFIED	
+norm_year_suffix_05	year_suffix	1857 ರಲ್ಲಿ	ಸಾವಿರದ ಎಂಟುನೂರ ಐವತ್ತೇಳರಲ್ಲಿ		UNVERIFIED	
+norm_year_suffix_06	year_suffix	2015 ರ ವರೆಗೆ	ಎರಡು ಸಾವಿರದ ಹದಿನೈದರ ವರೆಗೆ		UNVERIFIED	
+norm_ordinal_01	ordinal	1ನೇ	ಒಂದನೇ		UNVERIFIED	
+norm_ordinal_02	ordinal	2ನೇ	ಎರಡನೇ		UNVERIFIED	
+norm_ordinal_03	ordinal	3ನೆಯ	ಮೂರನೆಯ		UNVERIFIED	
+norm_ordinal_04	ordinal	10ನೇ	ಹತ್ತನೇ		UNVERIFIED	
+norm_ordinal_05	ordinal	21ನೇ	ಇಪ್ಪತ್ತೊಂದನೇ		UNVERIFIED	
+norm_ordinal_06	ordinal	100ನೇ	ನೂರನೇ		UNVERIFIED	
+norm_case_suffix_01	case_suffix	5ಕ್ಕೆ	ಐದಕ್ಕೆ		UNVERIFIED	
+norm_case_suffix_02	case_suffix	12ಕ್ಕಿಂತ	ಹನ್ನೆರಡಕ್ಕಿಂತ		UNVERIFIED	
+norm_case_suffix_03	case_suffix	3ರಷ್ಟು	ಮೂರರಷ್ಟು		UNVERIFIED	
+norm_case_suffix_04	case_suffix	8ನ್ನು	ಎಂಟನ್ನು		UNVERIFIED	
+norm_case_suffix_05	case_suffix	40 ಕ್ಕೆ	ನಲವತ್ತಕ್ಕೆ		UNVERIFIED	
+norm_case_suffix_06	case_suffix	11 ಅನ್ನು	ಹನ್ನೊಂದನ್ನು		UNVERIFIED	
+norm_currency_01	currency	₹5	ಐದು ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_02	currency	₹50	ಐವತ್ತು ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_03	currency	₹250	ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_04	currency	₹1,500	ಸಾವಿರದ ಐನೂರು ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_05	currency	₹2.50	ಎರಡು ರೂಪಾಯಿ ಐವತ್ತು ಪೈಸೆ		UNVERIFIED	
+norm_currency_06	currency	₹99.99	ತೊಂಬತ್ತೊಂಬತ್ತು ರೂಪಾಯಿ ತೊಂಬತ್ತೊಂಬತ್ತು ಪೈಸೆ		UNVERIFIED	
+norm_currency_07	currency	₹1,00,000	ಒಂದು ಲಕ್ಷ ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_08	currency	500 ರೂ.	ಐನೂರು ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_09	currency	ರೂ. 20	ಇಪ್ಪತ್ತು ರೂಪಾಯಿ		UNVERIFIED	
+norm_currency_10	currency	$100	ನೂರು ಡಾಲರ್		UNVERIFIED	
+norm_currency_11	currency	€30	ಮೂವತ್ತು ಯೂರೋ		UNVERIFIED	
+norm_decimal_01	decimal	3.5	ಮೂರು ದಶಮಾಂಶ ಐದು		UNVERIFIED	
+norm_decimal_02	decimal	0.25	ಸೊನ್ನೆ ದಶಮಾಂಶ ಎರಡು ಐದು		UNVERIFIED	
+norm_decimal_03	decimal	12.75	ಹನ್ನೆರಡು ದಶಮಾಂಶ ಏಳು ಐದು		UNVERIFIED	
+norm_decimal_04	decimal	98.6	ತೊಂಬತ್ತೆಂಟು ದಶಮಾಂಶ ಆರು		UNVERIFIED	
+norm_decimal_05	decimal	೪೨.೭	ನಲವತ್ತೆರಡು ದಶಮಾಂಶ ಏಳು		UNVERIFIED	
+norm_decimal_06	decimal	100.01	ನೂರು ದಶಮಾಂಶ ಸೊನ್ನೆ ಒಂದು		UNVERIFIED	
+norm_percent_01	percent	5%	ಶೇಕಡಾ ಐದು		UNVERIFIED	
+norm_percent_02	percent	25%	ಶೇಕಡಾ ಇಪ್ಪತ್ತೈದು		UNVERIFIED	
+norm_percent_03	percent	72.5%	ಶೇಕಡಾ ಎಪ್ಪತ್ತೆರಡು ದಶಮಾಂಶ ಐದು		UNVERIFIED	
+norm_percent_04	percent	100%	ಶೇಕಡಾ ನೂರು		UNVERIFIED	
+norm_percent_05	percent	ಶೇ. 40	ಶೇಕಡಾ ನಲವತ್ತು		UNVERIFIED	
+norm_percent_06	percent	ಶೇ 15	ಶೇಕಡಾ ಹದಿನೈದು		UNVERIFIED	
+norm_fraction_01	fraction	1/2	ಅರ್ಧ		UNVERIFIED	
+norm_fraction_02	fraction	3/4	ಮುಕ್ಕಾಲು		UNVERIFIED	
+norm_fraction_03	fraction	1/4	ಕಾಲು		UNVERIFIED	
+norm_fraction_04	fraction	2 1/2	ಎರಡೂವರೆ		UNVERIFIED	
+norm_fraction_05	fraction	3 1/2	ಮೂರೂವರೆ		UNVERIFIED	
+norm_fraction_06	fraction	5/8	ಐದು ಬೈ ಎಂಟು		UNVERIFIED	
+norm_range_01	range	10-20	ಹತ್ತರಿಂದ ಇಪ್ಪತ್ತು		UNVERIFIED	
+norm_range_02	range	5 - 7	ಐದರಿಂದ ಏಳು		UNVERIFIED	
+norm_range_03	range	1990-2000	ಸಾವಿರದ ಒಂಬೈನೂರ ತೊಂಬತ್ತರಿಂದ ಎರಡು ಸಾವಿರ		UNVERIFIED	
+norm_range_04	range	12 ರಿಂದ 15	ಹನ್ನೆರಡರಿಂದ ಹದಿನೈದು		UNVERIFIED	
+norm_date_01	date	05/11/2026	ಐದನೇ ನವೆಂಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರು		UNVERIFIED	
+norm_date_02	date	15-08-1947	ಹದಿನೈದನೇ ಆಗಸ್ಟ್ ಸಾವಿರದ ಒಂಬೈನೂರ ನಲವತ್ತೇಳು		UNVERIFIED	
+norm_date_03	date	26.01.1950	ಇಪ್ಪತ್ತಾರನೇ ಜನವರಿ ಸಾವಿರದ ಒಂಬೈನೂರ ಐವತ್ತು		UNVERIFIED	
+norm_date_04	date	1/1/2000	ಒಂದನೇ ಜನವರಿ ಎರಡು ಸಾವಿರ		UNVERIFIED	
+norm_date_05	date	31/12/99	ಮೂವತ್ತೊಂದನೇ ಡಿಸೆಂಬರ್ ಎರಡು ಸಾವಿರದ ತೊಂಬತ್ತೊಂಬತ್ತು		UNVERIFIED	
+norm_time_01	time	10:30	ಹತ್ತೂವರೆ ಗಂಟೆ		UNVERIFIED	
+norm_time_02	time	4:15	ನಾಲ್ಕು ಗಂಟೆ ಹದಿನೈದು ನಿಮಿಷ		UNVERIFIED	
+norm_time_03	time	7:00	ಏಳು ಗಂಟೆ		UNVERIFIED	
+norm_time_04	time	9 AM	ಬೆಳಿಗ್ಗೆ ಒಂಬತ್ತು ಗಂಟೆ		UNVERIFIED	
+norm_time_05	time	6:45 PM	ಸಂಜೆ ಆರು ಗಂಟೆ ನಲವತ್ತೈದು ನಿಮಿಷ		UNVERIFIED	
+norm_time_06	time	10:30ಕ್ಕೆ	ಹತ್ತೂವರೆ ಗಂಟೆಗೆ		UNVERIFIED	
+norm_time_07	time	12:00 ಗೆ	ಹನ್ನೆರಡು ಗಂಟೆಗೆ		UNVERIFIED	
+norm_phone_code_01	phone_code	9880012345	ಒಂಬತ್ತು ಎಂಟು ಎಂಟು ಸೊನ್ನೆ ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು		UNVERIFIED	
+norm_phone_code_02	phone_code	080 2345 6789	ಸೊನ್ನೆ ಎಂಟು ಸೊನ್ನೆ ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು ಒಂಬತ್ತು		UNVERIFIED	
+norm_phone_code_03	phone_code	ಓಟಿಪಿ 482913	ಓಟಿಪಿ ನಾಲ್ಕು ಎಂಟು ಎರಡು ಒಂಬತ್ತು ಒಂದು ಮೂರು		UNVERIFIED	
+norm_phone_code_04	phone_code	ಪಿನ್‌ಕೋಡ್ 560054	ಪಿನ್ಕೋಡ್ ಐದು ಆರು ಸೊನ್ನೆ ಸೊನ್ನೆ ಐದು ನಾಲ್ಕು		UNVERIFIED	
+norm_phone_code_05	phone_code	ಫೋನ್ 1800	ಫೋನ್ ಒಂದು ಎಂಟು ಸೊನ್ನೆ ಸೊನ್ನೆ		UNVERIFIED	
+norm_phone_code_06	phone_code	0801	ಸೊನ್ನೆ ಎಂಟು ಸೊನ್ನೆ ಒಂದು		UNVERIFIED	
+norm_kannada_digits_01	kannada_digits	೧೯೪೭	ಸಾವಿರದ ಒಂಬೈನೂರ ನಲವತ್ತೇಳು		UNVERIFIED	
+norm_kannada_digits_02	kannada_digits	೨೫	ಇಪ್ಪತ್ತೈದು		UNVERIFIED	
+norm_kannada_digits_03	kannada_digits	೧೨೩೪೫	ಹನ್ನೆರಡು ಸಾವಿರದ ಮುನ್ನೂರ ನಲವತ್ತೈದು		UNVERIFIED	
+norm_kannada_digits_04	kannada_digits	೧೦೦ ರೂ.	ನೂರು ರೂಪಾಯಿ		UNVERIFIED	
+norm_negative_temp_01	negative_temp	-5 ಡಿಗ್ರಿ	ಮೈನಸ್ ಐದು ಡಿಗ್ರಿ		UNVERIFIED	
+norm_negative_temp_02	negative_temp	-12.5	ಮೈನಸ್ ಹನ್ನೆರಡು ದಶಮಾಂಶ ಐದು		UNVERIFIED	
+norm_negative_temp_03	negative_temp	40°C	ನಲವತ್ತು ಡಿಗ್ರಿ ಸೆಲ್ಸಿಯಸ್		UNVERIFIED	
+norm_negative_temp_04	negative_temp	100°F	ನೂರು ಡಿಗ್ರಿ ಫ್ಯಾರನ್‌ಹೀಟ್		UNVERIFIED	
+norm_acronym_01	acronym	GPS	ಜಿ ಪಿ ಎಸ್		UNVERIFIED	
+norm_acronym_02	acronym	ATM	ಎ ಟಿ ಎಂ		UNVERIFIED	
+norm_acronym_03	acronym	ISRO	ಐ ಎಸ್ ಆರ್ ಒ		UNVERIFIED	
+norm_acronym_04	acronym	BMTC	ಬಿ ಎಂ ಟಿ ಸಿ		UNVERIFIED	
+norm_acronym_05	acronym	KSRTC	ಕೆ ಎಸ್ ಆರ್ ಟಿ ಸಿ		UNVERIFIED	
+norm_acronym_06	acronym	UPI	ಯು ಪಿ ಐ		UNVERIFIED	
+norm_acronym_07	acronym	T20	ಟಿ ಇಪ್ಪತ್ತು		UNVERIFIED	
+norm_acronym_08	acronym	ಜಿ_letter-en ಪಿ_letter-en ಎಸ್_letter-en	ಜಿ ಪಿ ಎಸ್		UNVERIFIED	
+norm_acronym_09	acronym	U-ತಿರುವು	ಯು ತಿರುವು		UNVERIFIED	
+norm_english_word_01	english_word	laptop	ಲ್ಯಾಪ್ಟಾಪ್		UNVERIFIED	
+norm_english_word_02	english_word	mobile	ಮೊಬೈಲ್		UNVERIFIED	
+norm_english_word_03	english_word	Bank account	ಬ್ಯಾಂಕ್ ಅಕೌಂಟ್		UNVERIFIED	
+norm_english_word_04	english_word	online class	ಆನ್ಲೈನ್ ಕ್ಲಾಸ್		UNVERIFIED	
+norm_english_word_05	english_word	hello	ಹಲೋ		UNVERIFIED	
+norm_english_word_06	english_word	software engineer	ಸಾಫ್ಟ್ವೇರ್ ಎಂಜಿನಿಯರ್		UNVERIFIED	
+norm_english_word_07	english_word	sorry	ಸಾರಿ		UNVERIFIED	
+norm_abbreviation_01	abbreviation	ಡಾ. ರಾಜ್	ಡಾಕ್ಟರ್ ರಾಜ್		UNVERIFIED	
+norm_abbreviation_02	abbreviation	ಪ್ರೊ. ರಾವ್	ಪ್ರೊಫೆಸರ್ ರಾವ್		UNVERIFIED	
+norm_abbreviation_03	abbreviation	10 ಕಿ.ಮೀ.	ಹತ್ತು ಕಿಲೋಮೀಟರ್		UNVERIFIED	
+norm_abbreviation_04	abbreviation	5 ಕೆ.ಜಿ.	ಐದು ಕೆಜಿ		UNVERIFIED	
+norm_abbreviation_05	abbreviation	ಕ್ರಿ.ಪೂ. 300	ಕ್ರಿಸ್ತ ಪೂರ್ವ ಮುನ್ನೂರು		UNVERIFIED	
+norm_abbreviation_06	abbreviation	ಉದಾ. ಹೀಗೆ	ಉದಾಹರಣೆಗೆ ಹೀಗೆ		UNVERIFIED	
+norm_units_01	units	5 km	ಐದು ಕಿಲೋಮೀಟರ್		UNVERIFIED	
+norm_units_02	units	2 kg	ಎರಡು ಕಿಲೋಗ್ರಾಂ		UNVERIFIED	
+norm_units_03	units	500 ml	ಐನೂರು ಮಿಲಿಲೀಟರ್		UNVERIFIED	
+norm_units_04	units	30 cm	ಮೂವತ್ತು ಸೆಂಟಿಮೀಟರ್		UNVERIFIED	
+norm_units_05	units	1.5 ಲಕ್ಷ	ಒಂದೂವರೆ ಲಕ್ಷ		UNVERIFIED	
+norm_units_06	units	2.5 ಕೋಟಿ	ಎರಡೂವರೆ ಕೋಟಿ		UNVERIFIED	
+norm_punctuation_01	punctuation	ಹೌದು; ಇಲ್ಲ: ಸರಿ!	ಹೌದು, ಇಲ್ಲ, ಸರಿ!		UNVERIFIED	
+norm_punctuation_02	punctuation	‘ಸ್ಥಳ ಪರೀಕ್ಷೆ’	ಸ್ಥಳ ಪರೀಕ್ಷೆ		UNVERIFIED	
+norm_punctuation_03	punctuation	(ಐ ಎಸ್ ಪಿ)	ಐ ಎಸ್ ಪಿ		UNVERIFIED	
+norm_punctuation_04	punctuation	ಏನು ... ಹೇಳಿದಿರಿ ?	ಏನು. ಹೇಳಿದಿರಿ?		UNVERIFIED	
+norm_punctuation_05	punctuation	ಟಿಸಿಪಿ/ಐಪಿ	ಟಿಸಿಪಿ ಐಪಿ		UNVERIFIED	
+norm_punctuation_06	punctuation	ಅವನು—ಅವಳು	ಅವನು ಅವಳು		UNVERIFIED	
+norm_sentence_01	sentence	ಈ ಪುಸ್ತಕದ ಬೆಲೆ ₹250 ಆಗಿದೆ ಮತ್ತು ಇದು 2026ರಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಯಿತು.	ಈ ಪುಸ್ತಕದ ಬೆಲೆ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಆಗಿದೆ ಮತ್ತು ಇದು ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರರಲ್ಲಿ ಪ್ರಕಟಿಸಲಾಯಿತು.		UNVERIFIED	
+norm_sentence_02	sentence	ರೈಲು 6:45 PMಗೆ 3ನೇ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್‌ನಿಂದ ಹೊರಡುತ್ತದೆ.	ರೈಲು ಸಂಜೆ ಆರು ಗಂಟೆ ನಲವತ್ತೈದು ನಿಮಿಷಕ್ಕೆ ಮೂರನೇ ಪ್ಲಾಟ್ಫಾರ್ಮ್ನಿಂದ ಹೊರಡುತ್ತದೆ.		UNVERIFIED	
+norm_sentence_03	sentence	ಮತದಾನ ಪ್ರಮಾಣ 72.5% ಆಗಿತ್ತು.	ಮತದಾನ ಪ್ರಮಾಣ ಶೇಕಡಾ ಎಪ್ಪತ್ತೆರಡು ದಶಮಾಂಶ ಐದು ಆಗಿತ್ತು.		UNVERIFIED	
+norm_sentence_04	sentence	ಪರೀಕ್ಷೆ 05/11/2026 ರಂದು ಬೆಳಿಗ್ಗೆ 10:30ಕ್ಕೆ ಆರಂಭವಾಗುತ್ತದೆ.	ಪರೀಕ್ಷೆ ಐದನೇ ನವೆಂಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರರಂದು ಬೆಳಿಗ್ಗೆ ಹತ್ತೂವರೆ ಗಂಟೆಗೆ ಆರಂಭವಾಗುತ್ತದೆ.		UNVERIFIED	
+norm_sentence_05	sentence	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ 9880012345.	ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಒಂಬತ್ತು ಎಂಟು ಎಂಟು ಸೊನ್ನೆ ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು.		UNVERIFIED	
+norm_sentence_06	sentence	ಕರ್ನಾಟಕದ ಜನಸಂಖ್ಯೆ ಸುಮಾರು 6,11,30,704.	ಕರ್ನಾಟಕದ ಜನಸಂಖ್ಯೆ ಸುಮಾರು ಆರು ಕೋಟಿ ಹನ್ನೊಂದು ಲಕ್ಷದ ಮೂವತ್ತು ಸಾವಿರದ ಏಳುನೂರ ನಾಲ್ಕು.		UNVERIFIED	
+norm_sentence_07	sentence	ಡಾ. ರಾವ್ ಅವರು 15 ಕಿ.ಮೀ. ನಡೆದರು.	ಡಾಕ್ಟರ್ ರಾವ್ ಅವರು ಹದಿನೈದು ಕಿಲೋಮೀಟರ್ ನಡೆದರು.		UNVERIFIED	
+norm_sentence_08	sentence	ಅವನು GPS ಬಳಸಿ ದಾರಿ ಕಂಡುಕೊಂಡನು.	ಅವನು ಜಿ ಪಿ ಎಸ್ ಬಳಸಿ ದಾರಿ ಕಂಡುಕೊಂಡನು.		UNVERIFIED	
+norm_sentence_09	sentence	ತಾಪಮಾನ -5 ಡಿಗ್ರಿಗೆ ಇಳಿಯಿತು.	ತಾಪಮಾನ ಮೈನಸ್ ಐದು ಡಿಗ್ರಿಗೆ ಇಳಿಯಿತು.		UNVERIFIED	
+norm_sentence_10	sentence	ಬಡ್ಡಿ ದರ ಶೇ. 7.25 ಆಗಿದೆ.	ಬಡ್ಡಿ ದರ ಶೇಕಡಾ ಏಳು ದಶಮಾಂಶ ಎರಡು ಐದು ಆಗಿದೆ.		UNVERIFIED	

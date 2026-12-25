@@ -34,6 +34,11 @@ dataset/kannada_tts/
 dataset/*.zip
 dataset/*.tsv
 
+# raw OpenSLR-79 download (kn_in_male.zip, line_index_male.tsv) and prepared audio
+dataset/raw/
+dataset/openslr79_16k/
+*.zip
+
 
 # =================================
 # Model checkpoints
@@ -112,3 +117,31 @@ Thumbs.db
 # =================================
 
 .ipynb_checkpoints/
+
+# =================================
+# research-v2 (2026-11-12)
+# =================================
+.venv/
+dataset/hf_openslr79/
+checkpoints/*/
+results/runs/
+results/eval/_selftest/
+outputs/*
+!outputs/.gitkeep
+third_party/finetune-hf-vits/
+src/research/mos/site/audio/
+src/research/mos/site/stimuli.json
+src/research/mos/private/
+src/research/mos/responses/
+
+# =================================
+# Repo reorganisation (2026-12-25)
+# =================================
+# Private notes, thesis drafts, plans and reference PDFs: kept on disk, never pushed
+_private_docs/
+# Claude Code session notes (local copy only)
+/CLAUDE.md
+# git bundles used to move the repo to the GPU machine
+*.bundle
+# CNN baseline checkpoints
+src/cnn_model/checkpoints/

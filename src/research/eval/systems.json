@@ -1,0 +1,26 @@
+{
+  "_comment": "Every system evaluated in Phase 2. 'run' entries point at train_hkl.py outputs (results/runs/<run>/best). Fill the dates in after the runs exist; entries whose checkpoint is missing are skipped with a warning. S0/S0n/A5 need no training.",
+  "systems": [
+    {"name": "S0",  "system": "S0",  "seed": 0, "mms": "facebook/mms-tts-kan", "normalize": false, "reference_metrics": false},
+    {"name": "S0n", "system": "S0n", "seed": 0, "mms": "facebook/mms-tts-kan", "normalize": true,  "reference_metrics": false},
+
+    {"name": "S1_s1", "system": "S1", "seed": 1, "run": "S1_s1_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "S1_s2", "system": "S1", "seed": 2, "run": "S1_s2_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "S1_s3", "system": "S1", "seed": 3, "run": "S1_s3_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "S2_s1", "system": "S2", "seed": 1, "run": "S2_s1_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "S2_s2", "system": "S2", "seed": 2, "run": "S2_s2_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "S2_s3", "system": "S2", "seed": 3, "run": "S2_s3_DATE", "normalize": true, "reference_metrics": true},
+
+    {"name": "A1_s1", "system": "A1", "seed": 1, "run": "A1_s1_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "A3_s1", "system": "A3", "seed": 1, "run": "A3_s1_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "A4_s1", "system": "A4", "seed": 1, "run": "A4_s1_DATE", "normalize": true, "reference_metrics": true},
+    {"name": "A6_s1", "system": "A6", "seed": 1, "run": "A6_s1_DATE", "normalize": true, "reference_metrics": true},
+
+    {"name": "A5_s1", "system": "A5", "seed": 1, "run": "S2_s1_DATE", "normalize": false, "reference_metrics": false, "sets": ["targeted"]},
+    {"name": "S2_s1_alpha0", "system": "S2-alpha0", "seed": 1, "run": "S2_s1_DATE", "normalize": true, "alpha_zero": true, "reference_metrics": true}
+  ],
+  "comparisons": [
+    ["S2", "S1"], ["S1", "S0n"], ["S0n", "S0"], ["S2", "A1"], ["S2", "A3"], ["S2", "A4"], ["S2", "A6"],
+    ["S2", "S2-alpha0"], ["S2", "A5"]
+  ]
+}

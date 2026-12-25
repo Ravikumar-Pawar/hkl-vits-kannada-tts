@@ -1,0 +1,8 @@
+{
+  "frontend_version": "2.0.0",
+  "n_normalizer_scored": 0,
+  "n_g2p_scored": 0,
+  "normalizer": {},
+  "g2p": {},
+  "unverified_included": false
+}
