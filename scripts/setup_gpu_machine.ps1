@@ -16,10 +16,10 @@ $py = ".venv\Scripts\python.exe"
 if (-not (Test-Path third_party\finetune-hf-vits)) { git clone -q https://github.com/ylacombe/finetune-hf-vits third_party\finetune-hf-vits }
 git -C third_party\finetune-hf-vits checkout -q $commit
 
-& $py research\data\download_openslr79.py
-if (-not (Test-Path dataset\openslr79_16k\prepare_log.json)) { & $py research\data\prepare_openslr79.py --workers 6 }
-& $py research\data\verify_data.py
-if (-not (Test-Path dataset\hf_openslr79)) { & $py research\data\export_hf.py }
+& $py src\research\data\download_openslr79.py
+if (-not (Test-Path dataset\openslr79_16k\prepare_log.json)) { & $py src\research\data\prepare_openslr79.py --workers 6 }
+& $py src\research\data\verify_data.py
+if (-not (Test-Path dataset\hf_openslr79)) { & $py src\research\data\export_hf.py }
 
 if (-not (Test-Path checkpoints\mms-tts-kan-train\model.safetensors)) {
   Push-Location third_party\finetune-hf-vits
@@ -27,4 +27,4 @@ if (-not (Test-Path checkpoints\mms-tts-kan-train\model.safetensors)) {
   Pop-Location
 }
 & $py -m pytest tests -q -p no:warnings
-Write-Host "done. Next: .venv\Scripts\python research\hkl\train_hkl.py research\configs\pilot_S1_<date>.json"
+Write-Host "done. Next: .venv\Scripts\python src\research\hkl\train_hkl.py src\research\configs\pilot_S1_<date>.json"

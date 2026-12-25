@@ -33,15 +33,15 @@ if [ ! -d third_party/finetune-hf-vits ]; then
   git clone -q https://github.com/ylacombe/finetune-hf-vits third_party/finetune-hf-vits
 fi
 git -C third_party/finetune-hf-vits checkout -q "$FINETUNE_COMMIT"
-# Monotonic alignment: research/hkl/monotonic_align.py uses numba (no compiler needed).
+# Monotonic alignment: src/research/hkl/monotonic_align.py uses numba (no compiler needed).
 # Optional faster Cython build (needs gcc): uncomment
 # (cd third_party/finetune-hf-vits/monotonic_align && mkdir -p monotonic_align && python setup.py build_ext --inplace)
 
 echo "== 3. data (download -> 16 kHz prep -> verify against committed manifests -> HF export)"
-python research/data/download_openslr79.py
-[ -f dataset/openslr79_16k/prepare_log.json ] || python research/data/prepare_openslr79.py --workers "$(nproc)"
-python research/data/verify_data.py
-[ -d dataset/hf_openslr79 ] || python research/data/export_hf.py
+python src/research/data/download_openslr79.py
+[ -f dataset/openslr79_16k/prepare_log.json ] || python src/research/data/prepare_openslr79.py --workers "$(nproc)"
+python src/research/data/verify_data.py
+[ -d dataset/hf_openslr79 ] || python src/research/data/export_hf.py
 
 echo "== 4. MMS-kan training checkpoint with discriminator (P1.4a)"
 if [ ! -f checkpoints/mms-tts-kan-train/model.safetensors ]; then
@@ -53,5 +53,5 @@ echo "== 5. tests"
 python -m pytest tests -q -p no:warnings
 
 echo "== done."
-echo "Pilot (2 GPUs):   nohup bash scripts/run_parallel.sh research/configs/pilot_S1_*.json research/configs/pilot_S2_*.json > launcher.log 2>&1 &"
+echo "Pilot (2 GPUs):   nohup bash scripts/run_parallel.sh src/research/configs/pilot_S1_*.json src/research/configs/pilot_S2_*.json > launcher.log 2>&1 &"
 echo "Progress:         bash scripts/run_status.sh"

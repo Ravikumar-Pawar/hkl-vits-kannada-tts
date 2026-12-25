@@ -129,7 +129,19 @@ results/eval/_selftest/
 outputs/*
 !outputs/.gitkeep
 third_party/finetune-hf-vits/
-research/mos/site/audio/
-research/mos/site/stimuli.json
-research/mos/private/
-research/mos/responses/
+src/research/mos/site/audio/
+src/research/mos/site/stimuli.json
+src/research/mos/private/
+src/research/mos/responses/
+
+# =================================
+# Repo reorganisation (2026-12-25)
+# =================================
+# Private notes, thesis drafts, plans and reference PDFs: kept on disk, never pushed
+_private_docs/
+# Claude Code session notes (local copy only)
+/CLAUDE.md
+# git bundles used to move the repo to the GPU machine
+*.bundle
+# CNN baseline checkpoints
+src/cnn_model/checkpoints/

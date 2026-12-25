@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run one training config and keep a console log next to the run.
-#   bash scripts/train.sh research/configs/S2_s1_20261124.json
+#   bash scripts/train.sh src/research/configs/S2_s1_20261124.json
 #   NUM_GPUS=2 bash scripts/train.sh <config>          # multi-GPU via accelerate
 #   RESUME=1 bash scripts/train.sh <config>            # continue from the latest checkpoint-* in the run dir
 set -euo pipefail
@@ -20,7 +20,7 @@ EOF
 fi
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv > "$RUN_DIR/gpu.txt" || true
 if [ "${NUM_GPUS:-1}" -gt 1 ]; then
-  accelerate launch --num_processes "$NUM_GPUS" research/hkl/train_hkl.py "$CFG" 2>&1 | tee -a "$RUN_DIR/console.log"
+  accelerate launch --num_processes "$NUM_GPUS" src/research/hkl/train_hkl.py "$CFG" 2>&1 | tee -a "$RUN_DIR/console.log"
 else
-  python research/hkl/train_hkl.py "$CFG" 2>&1 | tee -a "$RUN_DIR/console.log"
+  python src/research/hkl/train_hkl.py "$CFG" 2>&1 | tee -a "$RUN_DIR/console.log"
 fi

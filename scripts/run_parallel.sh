@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run several training configs at once on a multi-GPU machine, one run per GPU.
 #
-#   nohup bash scripts/run_parallel.sh research/configs/S1_s*.json research/configs/S2_s*.json > launcher.log 2>&1 &
+#   nohup bash scripts/run_parallel.sh src/research/configs/S1_s*.json src/research/configs/S2_s*.json > launcher.log 2>&1 &
 #   GPUS="0 1" bash scripts/run_parallel.sh cfgA.json cfgB.json      # use only these GPUs
 #   RESUME=1 bash scripts/run_parallel.sh <same configs>              # continue interrupted runs
 #   DRY_RUN=1 bash scripts/run_parallel.sh <configs>                  # print the plan, run nothing
@@ -48,7 +48,7 @@ c = json.load(open(sys.argv[1], encoding="utf-8"))
 c.update(preprocessing_only=True, output_dir="results/runs/_launcher/preprocess", overwrite_output_dir=True, report_to=[])
 with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
     json.dump(c, f, ensure_ascii=False)
-sys.exit(subprocess.call([sys.executable, "research/hkl/train_hkl.py", f.name]))
+sys.exit(subprocess.call([sys.executable, "src/research/hkl/train_hkl.py", f.name]))
 EOF
 
 run_one() {
@@ -66,7 +66,7 @@ EOF
   nvidia-smi -i "$gpu" --query-gpu=name,memory.total,driver_version --format=csv > "$out/gpu.txt" 2>/dev/null || true
   printf "%s\t%s\t%s\tstart\t\n" "$(date '+%F %T')" "$gpu" "$cfg" >> "$STATUS"
   CUDA_VISIBLE_DEVICES=$gpu OMP_NUM_THREADS=$THREADS NUMBA_NUM_THREADS=$THREADS MKL_NUM_THREADS=$THREADS \
-    python research/hkl/train_hkl.py "$run_cfg" >> "$out/console.log" 2>&1
+    python src/research/hkl/train_hkl.py "$run_cfg" >> "$out/console.log" 2>&1
   local rc=$?
   printf "%s\t%s\t%s\t%s\t%s\n" "$(date '+%F %T')" "$gpu" "$cfg" "$([ $rc -eq 0 ] && echo done || echo FAILED)" "$rc" >> "$STATUS"
 }

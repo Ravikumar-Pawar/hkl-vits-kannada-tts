@@ -1,8 +1,8 @@
 """P1.3x: normalizer + number-engine unit tests.
 
 Forms marked ``# native-check`` are linguistically plausible but must be confirmed by the
-native-speaker gold set (research/gold/normalizer_gold.tsv); if the annotator changes one,
-update kannada_frontend/numbers.py or normalizer.py AND this expectation.
+native-speaker gold set (src/research/gold/normalizer_gold.tsv); if the annotator changes one,
+update src/kannada_frontend/numbers.py or normalizer.py AND this expectation.
 """
 import pytest
 
