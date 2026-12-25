@@ -23,6 +23,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(Path(__file__).resolve().parent / "static")), name="static")
-app.mount("/outputs", StaticFiles(directory="outputs"), name="outputs")
+# outputs/ is git-ignored, so it does not exist in a fresh clone: create it before mounting
+OUTPUTS_DIR = Path(__file__).resolve().parents[2] / "outputs"  # src/app/main.py -> repo root
+OUTPUTS_DIR.mkdir(exist_ok=True)
+app.mount("/outputs", StaticFiles(directory=str(OUTPUTS_DIR)), name="outputs")
 app.include_router(web_router)
 app.include_router(tts_router, prefix="/api")
