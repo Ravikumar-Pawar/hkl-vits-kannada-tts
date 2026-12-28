@@ -184,8 +184,8 @@ h' -> prior projection and duration predictor
 - **Speakers:** all 36, via a new 36 × 256 speaker embedding added to the single-speaker MMS checkpoint.
 - **Training code:** `train_hkl.py`, adapted from finetune-hf-vits. Changes: HKL model class; local dataset
   (audio decoded with soundfile, text through `kannada_frontend`, phone ids added); deterministic speaker map; two
-  optimizer groups (HKL LR × `hkl_lr_multiplier`); validation on the **val** split with a deterministic
-  full-utterance mel L1 (`val_loss_mel_full`), which is the checkpoint-selection criterion; `best/` + `last/` exports; CSV logs;
+  optimizer groups (HKL LR × `hkl_lr_multiplier`); validation on the **val** split with fixed noise;
+  checkpoints are selected by `val_loss_select` (weighted full-utterance mel + KL + duration, so the text side counts); `best/` + `last/` exports; CSV logs;
   wandb, hub push and uroman removed. MAS uses a numba port (`monotonic_align.py`, output identical to the Cython kernel),
   so no C compiler is needed.
 
@@ -199,9 +199,9 @@ h' -> prior projection and duration predictor
 | A1 | S2 without the phoneme branch | 1 seed |
 | A2 | S2 without the prosody aux (only with `--prosody`) | 1 seed |
 | A3 | concat fusion instead of cross-attention | 1 seed |
-| A4 | capacity control: same parameter count, no new information | 1 seed |
+| A4 | capacity control: similar parameter count (branch 2.47M vs 2.72M), no new information | 1 seed |
 | A5 | trained S2 with the normaliser switched off at inference | no |
-| A6 | frozen backbone, embedding injection (the 20261111-notebook design, trained with real VITS losses) | 1 seed |
+| A6 | frozen backbone (new speaker layers still train), embedding injection (the 20261111-notebook design, trained with real VITS losses) | 1 seed |
 
 Run id format: `{system}_s{seed}_{yyyymmdd}`. Configs are **generated**, never hand-edited:
 ```bash
@@ -248,7 +248,7 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
    F0 RMSE, real-time factor, front-end accuracy on the gold sets. PESQ/STOI were dropped because synthetic and
    reference audio are not time-aligned.
 5. **Listening test:** MOS (GT, S0, S1, S2) + CMOS (S2 vs S1). The protocol is fixed in advance: 40 test sentences, Latin
-   square over 4 listener groups, 15–20 native listeners, hidden low/high anchors, and listeners who fail an anchor or
+   square over 4 listener groups, 15–20 native listeners, hidden low/high anchors, and listeners who are not native speakers, fail an anchor or
    answer < 90 % are excluded and counted. Analysis uses a clustered bootstrap CI, Wilcoxon and Holm.
    ```bash
    python src/research/mos/build_test.py --mos GT,S0,S1_sX,S2_sY --labels GT,S0,S1,S2 --cmos S2_sY,S1_sX

@@ -67,6 +67,8 @@ def main() -> None:
             reasons.append(f"low anchor rated {low}")
         if high is None or high <= 2:
             reasons.append(f"high anchor rated {high}")
+        if r.get("about", {}).get("native") != "yes":
+            reasons.append("not a native Kannada speaker")
         if len(scores) < 0.9 * n_mos_expected:
             reasons.append(f"answered {len(scores)}/{n_mos_expected}")
         rec = {"listener": r["listener"], "group": r.get("group"), "about": r.get("about", {}), "mos": r.get("mos", []),

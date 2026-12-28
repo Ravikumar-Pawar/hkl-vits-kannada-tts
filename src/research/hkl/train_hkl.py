@@ -10,7 +10,9 @@ What changed (search for "HKL:" in this file):
   * speaker ids are mapped deterministically (sorted), speaker embeddings added to the 1-speaker MMS checkpoint;
   * optional prosody auxiliary loss (pyworld F0 + energy targets, MAS-aligned);
   * HKL parameters get their own learning-rate multiplier; optional frozen backbone (A6);
-  * validation on the *val* split with a full-utterance mel L1 (deterministic), best checkpoint = lowest val mel;
+  * validation on the *val* split with fixed noise; best checkpoint = lowest val_loss_select, the weighted
+    full-utterance mel + KL + duration loss (mel alone never sees the text encoder, so it cannot rank HKL);
+  * the discriminator is frozen during the generator step, so generator gradients cannot leak into it;
   * CSV logs, run_info.json (git commit, pip freeze, front-end version, param counts), 10 val samples;
   * no wandb / hub push / uroman.
 
@@ -444,7 +446,7 @@ def main() -> None:
             model.resize_speaker_embeddings(new_num_speakers, model_args.speaker_embedding_size)
     if config.hkl_freeze_backbone:
         model.freeze_backbone()
-        logger.info("Backbone frozen; only HKL parameters train (A6 setting)")
+        logger.info("Backbone frozen; only HKL and speaker-conditioning parameters train (A6 setting)")
 
     if training_args.gradient_checkpointing:
         model.gradient_checkpointing_enable()
@@ -548,6 +550,7 @@ def main() -> None:
         accelerator.init_trackers(training_args.project_name, training_args.to_sanitized_dict())
 
     unwrapped = accelerator.unwrap_model(model)
+    disc_module = accelerator.unwrap_model(discriminator)
     num_speakers = unwrapped.config.num_speakers
     train_csv = CsvLogger(out_dir / "train_log.csv", accelerator.is_main_process)
     val_csv = CsvLogger(out_dir / "val_log.csv", accelerator.is_main_process)
@@ -577,7 +580,7 @@ def main() -> None:
         global_step = int(os.path.basename(last_checkpoint).split("-")[1])
         first_epoch = global_step // num_update_steps_per_epoch
 
-    best_val = {"val_loss_mel_full": float("inf"), "step": -1}
+    best_val = {"val_loss_select": float("inf"), "step": -1}
     best_path = out_dir / "best_val.json"
     if best_path.exists():
         best_val = json.loads(best_path.read_text(encoding="utf-8"))
@@ -588,8 +591,14 @@ def main() -> None:
         return None
 
     # ---------------------------------------------------------------- validation
-    @torch.no_grad()
     def run_validation(step: int) -> dict:
+        # Same noise at every validation (comparable steps/runs) without disturbing the training RNG.
+        devices = [accelerator.device] if accelerator.device.type == "cuda" else []
+        with torch.random.fork_rng(devices=devices), torch.no_grad():
+            torch.manual_seed(1234)
+            return _run_validation(step)
+
+    def _run_validation(step: int) -> dict:
         model.eval()
         sums = {"val_loss_mel": 0.0, "val_loss_kl": 0.0, "val_loss_mel_full": 0.0, "val_loss_duration": 0.0}
         n = 0
@@ -603,7 +612,7 @@ def main() -> None:
             loss_mel = torch.nn.functional.l1_loss(mel_target, mel_gen)
             loss_kl = kl_loss(out.prior_latents, out.posterior_log_variances, out.prior_means, out.prior_log_variances,
                               out.labels_padding_mask)
-            # full-utterance mel L1 (deterministic: decode the whole posterior latent, no random slice)
+            # full-utterance mel L1 (decode the whole posterior latent, no random slice)
             spk = speaker_embeddings_for(batch["speaker_id"])
             wav_full = unwrapped.decoder(out.latents * out.labels_padding_mask, spk).squeeze(1)
             mel_full = feature_extractor._torch_extract_fbank_features(wav_full)[1]
@@ -618,6 +627,11 @@ def main() -> None:
             sums["val_loss_duration"] += float(torch.sum(out.log_duration)) * bs
             n += bs
         res = {k: v / max(n, 1) for k, v in sums.items()}
+        # Selection criterion: the non-adversarial training objective. KL and duration depend on the text
+        # encoder (and HKL); mel_full covers only the posterior encoder and decoder.
+        res["val_loss_select"] = (training_args.weight_mel * res["val_loss_mel_full"]
+                                  + training_args.weight_kl * res["val_loss_kl"]
+                                  + training_args.weight_duration * res["val_loss_duration"])
         res.update(unwrapped.hkl_stats())
         res["step"] = step
         model.train()
@@ -678,8 +692,10 @@ def main() -> None:
                 disc_optimizer.zero_grad()
 
                 # --- generator
-                disc_real2, fmaps_real = discriminator(target_wav)
-                disc_fake2, fmaps_fake = discriminator(out.waveform)
+                # Frozen here: the generator loss must not leave gradients for the next discriminator step.
+                disc_module.requires_grad_(False)
+                _, fmaps_real = disc_module(target_wav)
+                disc_fake2, fmaps_fake = disc_module(out.waveform)
                 loss_duration = torch.sum(out.log_duration)
                 loss_mel = torch.nn.functional.l1_loss(mel_target, mel_gen)
                 loss_kl = kl_loss(out.prior_latents, out.posterior_log_variances, out.prior_means, out.prior_log_variances,
@@ -694,6 +710,7 @@ def main() -> None:
                     loss_pros, prosody_logs = unwrapped.prosody_aux_loss(out, batch["f0"], batch["voiced"], batch["energy"])
                     total = total + loss_pros * unwrapped.config.hkl_prosody_weight
                 accelerator.backward(total)
+                disc_module.requires_grad_(True)
                 if accelerator.sync_gradients:
                     accelerator.clip_grad_norm_(model.parameters(), training_args.max_grad_norm)
                 gen_optimizer.step()
@@ -731,12 +748,12 @@ def main() -> None:
                         if training_args.report_to:
                             accelerator.log(res, step=global_step)
                         logger.info("validation @%d: %s", global_step, {k: round(v, 5) for k, v in res.items() if isinstance(v, float)})
-                        if res["val_loss_mel_full"] < best_val["val_loss_mel_full"]:
-                            best_val = {"val_loss_mel_full": res["val_loss_mel_full"], "step": global_step, **res}
+                        if res["val_loss_select"] < best_val["val_loss_select"]:
+                            best_val = {**res, "step": global_step}
                             export_inference_checkpoint(unwrapped, accelerator.unwrap_model(discriminator), out_dir / "best",
-                                                        {"run_id": run_id, "selection": "lowest val_loss_mel_full", **best_val})
+                                                        {"run_id": run_id, "selection": "lowest val_loss_select", **best_val})
                             best_path.write_text(json.dumps(best_val, indent=2), encoding="utf-8")
-                            logger.info("new best val mel (full) %.5f at step %d -> %s", res["val_loss_mel_full"], global_step, out_dir / "best")
+                            logger.info("new best val_loss_select %.5f at step %d -> %s", res["val_loss_select"], global_step, out_dir / "best")
                     accelerator.wait_for_everyone()
 
                 if global_step >= training_args.max_steps:
@@ -752,10 +769,10 @@ def main() -> None:
         res = run_validation(global_step)
         if accelerator.is_main_process:
             val_csv.log(res)
-            if res["val_loss_mel_full"] < best_val["val_loss_mel_full"]:
-                best_val = {"val_loss_mel_full": res["val_loss_mel_full"], "step": global_step, **res}
+            if res["val_loss_select"] < best_val["val_loss_select"]:
+                best_val = {**res, "step": global_step}
                 export_inference_checkpoint(unwrapped, accelerator.unwrap_model(discriminator), out_dir / "best",
-                                            {"run_id": run_id, "selection": "lowest val_loss_mel_full", **best_val})
+                                            {"run_id": run_id, "selection": "lowest val_loss_select", **best_val})
                 best_path.write_text(json.dumps(best_val, indent=2), encoding="utf-8")
     if accelerator.is_main_process:
         export_inference_checkpoint(unwrapped, accelerator.unwrap_model(discriminator), out_dir / "last",
@@ -767,8 +784,8 @@ def main() -> None:
                      "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2) if torch.cuda.is_available() else None})
         (out_dir / "run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
     accelerator.end_training()
-    logger.info("***** Training done: %s (best val mel full %.5f @ step %s) *****", run_id,
-                best_val["val_loss_mel_full"], best_val["step"])
+    logger.info("***** Training done: %s (best val_loss_select %.5f @ step %s) *****", run_id,
+                best_val["val_loss_select"], best_val["step"])
 
 
 if __name__ == "__main__":

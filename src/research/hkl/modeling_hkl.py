@@ -291,9 +291,17 @@ class HKLVitsModelForPreTraining(VitsModelForPreTraining):
         disc_ids = {id(p) for p in self.discriminator.parameters()} if hasattr(self, "discriminator") else set()
         return [p for p in self.parameters() if id(p) not in hkl_ids and id(p) not in disc_ids]
 
+    def speaker_parameters(self):
+        """Speaker embedding + conditioning layers. MMS is single-speaker, so these are always new."""
+        return [p for n, p in self.named_parameters()
+                if n.startswith(("embed_speaker.", "decoder.cond.", "duration_predictor.cond.")) or ".cond_layer." in n]
+
     def freeze_backbone(self) -> None:
+        """Freeze the pretrained MMS weights; HKL and the newly added speaker layers stay trainable."""
+        speaker_ids = {id(p) for p in self.speaker_parameters()}
         for p in self.backbone_parameters():
-            p.requires_grad_(False)
+            if id(p) not in speaker_ids:
+                p.requires_grad_(False)
 
     @contextmanager
     def alpha_zeroed(self):

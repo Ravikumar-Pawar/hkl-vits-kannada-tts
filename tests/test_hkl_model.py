@@ -172,6 +172,21 @@ def test_speaker_embeddings_can_be_added(frontend):
     assert wav.shape[0] == 2
 
 
+def test_frozen_backbone_still_trains_new_speaker_layers():
+    model = load(hkl_inject="embedding", hkl_freeze_backbone=True)
+    model.resize_speaker_embeddings(36, 256)
+    model.freeze_backbone()
+    trainable = {n for n, p in model.named_parameters() if p.requires_grad and not n.startswith("discriminator.")}
+    for prefix in ("embed_speaker.", "decoder.cond.", "duration_predictor.cond.", "posterior_encoder.wavenet.cond_layer.",
+                   "flow.flows.0.wavenet.cond_layer.", "text_encoder.hkl."):
+        assert any(n.startswith(prefix) for n in trainable), prefix
+    # nothing pretrained may train: exactly HKL + the parameters that plain MMS does not have
+    expected = {id(p) for p in model.hkl_parameters()} | {id(p) for p in model.speaker_parameters()}
+    assert {id(p) for n, p in model.named_parameters() if n in trainable} == expected
+    n_new = sum(p.numel() for p in model.speaker_parameters())
+    assert count_parameters(model)["generator_backbone"] == 36_291_696 + n_new
+
+
 def test_save_and_reload_round_trip(frontend, tmp_path):
     ids, mask, pids, pmask = make_inputs(frontend)
     model = load()
