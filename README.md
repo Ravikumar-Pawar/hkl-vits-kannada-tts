@@ -140,12 +140,12 @@ Corpus: OpenSLR-79 Kannada male, 2,214 recordings, 36 speakers, 4.17 h (3.27 h a
 
 | Split | Recordings | Speakers | Hours |
 |---|---|---|---|
-| Train | 1,886 | 36 | 2.74 |
+| Train | 1,859 | 36 | 2.71 |
 | Validation | 109 | 32 | 0.17 |
 | Test | 219 | 33 | 0.36 |
 
-No identical transcript is shared between splits. Known issue: 27 training transcripts match a validation or test sentence
-once spaces and punctuation are ignored. They must be excluded from training before final results are reported.
+No sentence is shared between splits, also when spaces and punctuation are ignored. For this, 27 recordings were left out of
+training because their words match a validation or test sentence (listed in `manifests/split_report.json`).
 
 ```bash
 # OpenSLR-79 (downloaded, prepared and checked; step 3 of the GPU guide already does this)
@@ -224,7 +224,8 @@ Follow this from an empty GPU machine to the final results. Run every command fr
 
 ### Step 1. The machine
 
-Linux (Ubuntu) with one NVIDIA GPU. 24 GB of GPU memory (e.g. RTX 4090) is the suggested size; actual use has not been measured yet.
+Linux (Ubuntu) with one NVIDIA GPU. Training with batch size 16 used at most 7.7 GB of GPU memory in a short
+test on a Tesla T4 (16 GB), at about 2.1 s per step.
 Plan for about 100 GB of disk.
 
 ```bash
@@ -276,13 +277,11 @@ Check before you continue:
 
 - [ ] No loss is `nan`, and the validation losses in `val_log.csv` go down.
 - [ ] For S2, `hkl/alpha` moves away from 0.
+- [ ] `kl_outliers.csv` in the run folder is missing or short. It lists batches with a KL loss above 15 and their worst clip.
 - [ ] The validation samples in the run folder sound like Kannada speech.
 - [ ] You know the cost: seconds per step × 6,000 ÷ 3,600 = hours per run. The full plan is 10 runs.
 
 ### Step 5. Full training
-
-> **Before this step:** the 27 repeated training sentences (see [Dataset Preparation](#dataset-preparation)) must be excluded, or
-> the final numbers cannot be reported. Pilots are not affected.
 
 One command runs all 10 configs. With one GPU they run one after another; with several GPUs, one per GPU.
 
@@ -294,7 +293,8 @@ bash scripts/run_status.sh
 
 To spend less, train only the main comparison first: `S1_s1_20261112.json` and `S2_s1_20261112.json`.
 
-If the machine stops, run the same command with `RESUME=1`; it continues from the last checkpoint (saved every 1,000 steps):
+If the machine stops, run the same command with `RESUME=1`; it continues from the last checkpoint (saved every 1,000 steps)
+with the next batch, and skips runs that are already finished:
 
 ```bash
 RESUME=1 nohup bash scripts/run_parallel.sh <the same configs> > launcher.log 2>&1 &

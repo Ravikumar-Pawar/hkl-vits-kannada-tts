@@ -72,6 +72,7 @@ _SPEAKER_RE = re.compile(r"^(?:knm|kn_in_male)_(\d+)_\d+$")
 # A transcript is "special" when a human must decide how it was read aloud:
 # ASCII digits, Kannada digits, Latin letters (incl. the `_letter-en` acronym tags).
 _SPECIAL_RE = re.compile(r"[0-9೦-೯A-Za-z_]")
+_NOT_KANNADA_RE = re.compile(r"[^ಀ-೿]")
 
 
 def require_openslr79(script: str) -> None:
@@ -110,6 +111,11 @@ def speaker_id_from_utt_id(utt_id: str) -> str:
 
 def is_special_transcript(text: str) -> bool:
     return bool(_SPECIAL_RE.search(text))
+
+
+def sentence_key(normalized_text: str) -> str:
+    """Same words => same key, whatever the spacing or punctuation. Expects KannadaNormalizer output."""
+    return _NOT_KANNADA_RE.sub("", normalized_text)
 
 
 def nfc(text: str) -> str:

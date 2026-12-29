@@ -41,7 +41,7 @@ echo "== 3. data (download -> 16 kHz prep -> verify against committed manifests 
 python src/research/data/download_openslr79.py
 [ -f dataset/openslr79_16k/prepare_log.json ] || python src/research/data/prepare_openslr79.py --workers "$(nproc)"
 python src/research/data/verify_data.py
-[ -d dataset/hf_openslr79 ] || python src/research/data/export_hf.py
+python src/research/data/export_hf.py --if-changed
 
 echo "== 4. MMS-kan training checkpoint with discriminator (P1.4a)"
 if [ ! -f checkpoints/mms-tts-kan-train/model.safetensors ]; then

@@ -159,7 +159,7 @@ def main() -> None:
                     p = float(wilcoxon(diff, zero_method="wilcox", alternative="two-sided").pvalue) if np.any(diff != 0) else 1.0
                 except ValueError:
                     p = float("nan")
-                fam.append({"a": a, "b": b, "n_pairs": len(common), "mean_a": float(xa.mean()), "mean_b": float(xb.mean()),
+                fam.append({"a": a, "b": b, "n_seeds": [len(by_system[a]), len(by_system[b])], "n_pairs": len(common), "mean_a": float(xa.mean()), "mean_b": float(xb.mean()),
                             "mean_diff_a_minus_b": float(diff.mean()), "ci95": [lo, hi], "p_wilcoxon": p,
                             "a_better": bool(diff.mean() < 0)})
             for row, padj in zip(fam, holm([r["p_wilcoxon"] for r in fam])):

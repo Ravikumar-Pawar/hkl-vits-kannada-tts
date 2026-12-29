@@ -90,9 +90,12 @@ def comparison_table(summary: dict, set_name: str) -> str | None:
             pct = m.startswith("cer") or m.startswith("wer")
             rows.append([METRIC_LABELS.get(m, m), f"{r['a']} vs {r['b']}", str(r["n_pairs"]),
                          f"{fmt(r['mean_diff_a_minus_b'], pct, 3)} [{fmt(r['ci95'][0], pct, 3)}, {fmt(r['ci95'][1], pct, 3)}]",
-                         f"{r['p_holm']:.3g}", "yes" if r["significant_0.05"] else "no"])
-    return write(f"comparisons_{set_name}", ["Metric", "Pair (a vs b)", "n", "mean(a−b) [95% CI]", "p (Holm)", "sig."], rows,
-                 f"Paired comparisons on the {set_name} set (Wilcoxon signed-rank, Holm-corrected; negative = a better).")
+                         f"{r['p_holm']:.3g}", "yes" if r["significant_0.05"] else "no",
+                         " / ".join(map(str, r["n_seeds"]))])
+    return write(f"comparisons_{set_name}", ["Metric", "Pair (a vs b)", "n", "mean(a−b) [95% CI]", "p (Holm)", "sig.", "seeds a / b"], rows,
+                 f"Paired comparisons on the {set_name} set (Wilcoxon signed-rank, Holm-corrected; negative = a better). "
+                 "The test covers different sentences, not different training runs: with 1 seed, a significant "
+                 "difference can come from the training run alone.")
 
 
 def category_table(summary: dict) -> str | None:

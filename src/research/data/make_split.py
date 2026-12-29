@@ -9,6 +9,8 @@ Rules (PLAN.md §P1.2b), applied in this order:
   4. For every other speaker, sample round(TEST_FRAC * n_speaker) test and
      round(VAL_FRAC * n_speaker) val items from that speaker's remaining unique-text
      utterances, with a RNG seeded by SPLIT_SEED (one RNG, speakers in sorted order).
+  5. Leave out every train utterance whose words match a val/test sentence once spacing and
+     punctuation are ignored. val and test stay exactly as they are.
 
 Inputs:  dataset/openslr79_16k/metadata.csv  (from prepare_openslr79.py)
          src/research/data/transcript_fixes.tsv   (optional; applies cleaned text to train rows)
@@ -27,6 +29,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from kannada_frontend import KannadaNormalizer  # noqa: E402
 from research.data.common import (  # noqa: E402
     MANIFEST_DIR,
     PREPARED_DIR,
@@ -36,6 +39,7 @@ from research.data.common import (  # noqa: E402
     is_special_transcript,
     read_csv,
     require_openslr79,
+    sentence_key,
     sha256_of,
     write_csv,
 )
@@ -140,6 +144,15 @@ def main() -> None:
             "text_repeated": int(text_counts[r["text"]] > 1),
         })
 
+    normalizer = KannadaNormalizer()
+
+    def keys(r: dict) -> set[str]:
+        return {sentence_key(normalizer.normalize(r[c])) for c in ("text_raw", "text_clean")}
+
+    eval_keys = set().union(*(keys(r) for name in ("val", "test") for r in splits[name]))
+    same_words = sorted(r["id"] for r in splits["train"] if keys(r) & eval_keys)
+    splits["train"] = [r for r in splits["train"] if r["id"] not in set(same_words)]
+
     # Integrity checks before writing anything.
     train_texts = {r["text_raw"] for r in splits["train"]}
     for name in ("val", "test"):
@@ -151,7 +164,7 @@ def main() -> None:
             raise RuntimeError(f"duplicate sentence inside {name}: {dup[:3]}")
     val_texts = {r["text_raw"] for r in splits["val"]}
     assert not val_texts & {r["text_raw"] for r in splits["test"]}, "val/test share a sentence"
-    assert sum(len(v) for v in splits.values()) == len(meta) - len(rejected)
+    assert sum(len(v) for v in splits.values()) == len(meta) - len(rejected) - len(same_words)
 
     # The evaluation sets are frozen: transcript fixes may change train only.
     for name in ("val", "test"):
@@ -185,6 +198,8 @@ def main() -> None:
         "n_transcript_fixes_applied": len(fixes),
         "n_rejected_dropped": len(rejected),
         "rejected_ids": sorted(rejected),
+        "n_same_words_as_eval_dropped": len(same_words),
+        "same_words_as_eval_ids": same_words,
         "counts": {k: len(v) for k, v in splits.items()},
         "hours": {k: hours(v) for k, v in splits.items()},
         "speakers_in_split": {k: len({r["speaker"] for r in v}) for k, v in splits.items()},

@@ -59,7 +59,7 @@ hkl-vits-kannada-tts/
 │   ├── cnn_model/              old CNN baseline (not used in the paper)
 │   ├── testing/                old evaluation harness (results invalid; kept for reference)
 │   └── legacy/                 retired fake trainer and old model code
-├── tests/                      pytest suite (200 tests)
+├── tests/                      pytest suite (205 tests)
 ├── scripts/                    GPU machine setup, train.sh, run_parallel.sh, run_status.sh
 ├── manifests/                  the fixed train/val/test split + SHA256SUMS (committed, never regenerate)
 ├── results/                    small result JSONs (data checks, stats, param counts); runs/ and eval output are git-ignored
@@ -145,8 +145,9 @@ safe; finished steps are skipped.
 - **Corpus:** OpenSLR-79 `kn_in_male`: **2,214 utterances, 4.17 h, 36 male speakers** (1–146 utts each),
   48 kHz, licence CC BY-SA 4.0. (Older docs said "16,950 utterances" or "single speaker": both wrong.)
 - **Prep:** resampled to **16 kHz mono** (soxr), silence-trimmed, loudness-normalised → 3.27 h. Text is Unicode **NFC**.
-- **Split (fixed, seed 1234):** train 1,886 / val 109 / test 219 utterances. It is grouped by text, because 134
-  sentences are read by more than one speaker, and stratified by speaker. Leakage is 0 (`results/data_check.json`).
+- **Split (fixed, seed 1234):** train 1,859 / val 109 / test 219 utterances. It is grouped by text, because 134
+  sentences are read by more than one speaker, and stratified by speaker. Leakage is 0, also when
+  punctuation and spacing are ignored: 27 recordings were left out of train for this (`manifests/split_report.json`).
   The split is committed in `manifests/` with SHA-256 hashes. **Never regenerate it and never train on test.**
 - **Transcript fixes:** 74 train transcripts contained digits or Latin text. They were rewritten as spoken Kannada,
   checked by a native speaker, and are marked `VERIFIED` in `src/research/data/transcript_fixes.tsv`.
@@ -333,7 +334,7 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
   `sys.path.insert(0, str(Path(__file__).resolve().parents[2]))` (= `src/`). Get data paths from
   `research.data.common` (`REPO_ROOT`, `MANIFEST_DIR`, `RESULTS_DIR`) instead of building your own.
 - Base model licence: MMS is CC BY-NC 4.0, and fine-tuned models inherit it (non-commercial).
-- Run `pytest tests -q -p no:warnings` before every commit (expect 200 passed; `test_metrics.py` skips if the
+- Run `pytest tests -q -p no:warnings` before every commit (expect 205 passed; `test_metrics.py` skips if the
   prepared audio is missing).
 
 ---

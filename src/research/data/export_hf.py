@@ -8,7 +8,7 @@ The audio is embedded in the exported folder, so it can be copied to the trainin
 own, or re-created there (the export is deterministic). HKL_DATASET selects the dataset.
 
 Usage:
-    python src/research/data/export_hf.py [--out dataset/hf_openslr79]
+    python src/research/data/export_hf.py [--out dataset/hf_openslr79] [--if-changed]
 """
 from __future__ import annotations
 
@@ -20,6 +20,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from research.data.common import PATHS, TARGET_SR, DatasetPaths, read_csv  # noqa: E402
+
+
+def is_current(paths: DatasetPaths, out: Path | None = None) -> bool:
+    """True if the exported folder was made from exactly these manifests."""
+    provenance = (out or paths.hf) / "provenance.json"
+    if not provenance.exists():
+        return False
+    return json.loads(provenance.read_text(encoding="utf-8"))["manifest_sha256"] == {
+        s: hashlib.sha256((paths.manifests / f"{s}.csv").read_bytes()).hexdigest() for s in ("train", "val", "test")}
 
 
 def export(paths: DatasetPaths, out: Path | None = None) -> Path:
@@ -81,7 +90,12 @@ def export(paths: DatasetPaths, out: Path | None = None) -> Path:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=None, help=f"default: {PATHS.hf}")
-    export(PATHS, ap.parse_args().out)
+    ap.add_argument("--if-changed", action="store_true", help="do nothing if the export already matches the manifests")
+    args = ap.parse_args()
+    if args.if_changed and is_current(PATHS, args.out):
+        print("[ok] export matches the manifests")
+        return
+    export(PATHS, args.out)
 
 
 if __name__ == "__main__":

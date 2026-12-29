@@ -2,7 +2,7 @@
 
 * raw files and manifests match manifests/SHA256SUMS,
 * every manifest wav exists and its duration matches the manifest (+-1 ms),
-* no sentence or id is shared between train and val/test (P2.1a leakage check),
+* no sentence or id is shared between train and val/test, also when spacing and punctuation differ (P2.1a),
 * every wav is 16 kHz mono (P2.1b).
 
 Writes results/data_check.json. Run after prepare_openslr79.py on any new machine; never re-run
@@ -18,7 +18,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.data.common import PATHS, DatasetPaths, read_csv, sha256_of  # noqa: E402
+from kannada_frontend import KannadaNormalizer  # noqa: E402
+from research.data.common import PATHS, DatasetPaths, read_csv, sentence_key, sha256_of  # noqa: E402
 
 
 def verify(paths: DatasetPaths) -> dict:
@@ -47,9 +48,14 @@ def verify(paths: DatasetPaths) -> dict:
                 problems.append(f"{r['id']}: duration {info.frames / info.samplerate:.4f} != manifest {r['duration_s']}")
             n_checked += 1
     train_ids = {r["id"] for r in splits["train"]}
-    train_txt = {r["text_raw"] for r in splits["train"]}
-    leaks = {k: [r["id"] for r in splits[k] if r["id"] in train_ids or r["text_raw"] in train_txt] for k in ("val", "test")}
-    vt = {r["text_raw"] for r in splits["val"]} & {r["text_raw"] for r in splits["test"]}
+    normalizer = KannadaNormalizer()
+
+    def keys(r: dict) -> set[str]:
+        return {sentence_key(normalizer.normalize(r[c])) for c in ("text_raw", "text_clean")}
+
+    split_keys = {k: set().union(*map(keys, rows)) for k, rows in splits.items()}
+    leaks = {k: [r["id"] for r in splits[k] if r["id"] in train_ids or keys(r) & split_keys["train"]] for k in ("val", "test")}
+    vt = split_keys["val"] & split_keys["test"]
     for k, v in leaks.items():
         if v:
             problems.append(f"{len(v)} {k} items leak into train, e.g. {v[:3]}")

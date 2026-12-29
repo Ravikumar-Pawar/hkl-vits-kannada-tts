@@ -52,38 +52,38 @@
     "trim_top_db": 45.0,
     "target_rms_dbfs": -20.0,
     "duration": {
-      "n": 2214,
-      "hours": 3.2697,
-      "mean_s": 5.317,
-      "median_s": 4.804,
+      "n": 2187,
+      "hours": 3.2385,
+      "mean_s": 5.331,
+      "median_s": 4.82,
       "min_s": 0.516,
       "max_s": 23.972,
-      "n_under_2s": 285,
+      "n_under_2s": 275,
       "n_over_15s": 16,
       "n_over_20s": 2
     }
   },
   "splits": {
     "train": {
-      "n_utterances": 1886,
+      "n_utterances": 1859,
       "n_speakers": 36,
       "duration": {
-        "n": 1886,
-        "hours": 2.7394,
-        "mean_s": 5.229,
-        "median_s": 4.74,
+        "n": 1859,
+        "hours": 2.7083,
+        "mean_s": 5.245,
+        "median_s": 4.756,
         "min_s": 0.516,
         "max_s": 23.972,
-        "n_under_2s": 260,
+        "n_under_2s": 250,
         "n_over_15s": 12,
         "n_over_20s": 1
       },
       "text": {
-        "n_unique_sentences": 1692,
-        "chars_mean": 55.24,
+        "n_unique_sentences": 1670,
+        "chars_mean": 55.4,
         "chars_min": 2,
         "chars_max": 190,
-        "words_mean": 6.41,
+        "words_mean": 6.43,
         "n_kannada_codepoints": 61,
         "n_special_transcripts": 0,
         "rare_kannada_chars_lt20": {
@@ -192,10 +192,10 @@
       }
     },
     "00271": {
-      "n_utts": 93,
-      "minutes": 6.75,
+      "n_utts": 91,
+      "minutes": 6.71,
       "splits": {
-        "train": 79,
+        "train": 77,
         "val": 5,
         "test": 9
       }
@@ -210,19 +210,19 @@
       }
     },
     "00417": {
-      "n_utts": 84,
-      "minutes": 3.46,
+      "n_utts": 82,
+      "minutes": 3.38,
       "splits": {
-        "train": 72,
+        "train": 70,
         "val": 4,
         "test": 8
       }
     },
     "00574": {
-      "n_utts": 98,
-      "minutes": 6.29,
+      "n_utts": 95,
+      "minutes": 6.22,
       "splits": {
-        "train": 83,
+        "train": 80,
         "val": 5,
         "test": 10
       }
@@ -246,10 +246,10 @@
       }
     },
     "01114": {
-      "n_utts": 91,
-      "minutes": 9.26,
+      "n_utts": 86,
+      "minutes": 8.8,
       "splits": {
-        "train": 77,
+        "train": 72,
         "val": 5,
         "test": 9
       }
@@ -291,28 +291,28 @@
       }
     },
     "02533": {
-      "n_utts": 78,
-      "minutes": 2.92,
+      "n_utts": 75,
+      "minutes": 2.84,
       "splits": {
-        "train": 73,
+        "train": 70,
         "val": 0,
         "test": 5
       }
     },
     "02894": {
-      "n_utts": 146,
-      "minutes": 13.5,
+      "n_utts": 143,
+      "minutes": 13.29,
       "splits": {
-        "train": 124,
+        "train": 121,
         "val": 7,
         "test": 15
       }
     },
     "02910": {
-      "n_utts": 75,
-      "minutes": 6.55,
+      "n_utts": 72,
+      "minutes": 6.21,
       "splits": {
-        "train": 63,
+        "train": 60,
         "val": 4,
         "test": 8
       }
@@ -336,19 +336,19 @@
       }
     },
     "04689": {
-      "n_utts": 111,
-      "minutes": 9.34,
+      "n_utts": 110,
+      "minutes": 9.31,
       "splits": {
-        "train": 94,
+        "train": 93,
         "val": 6,
         "test": 11
       }
     },
     "04705": {
-      "n_utts": 62,
-      "minutes": 5.01,
+      "n_utts": 60,
+      "minutes": 4.82,
       "splits": {
-        "train": 53,
+        "train": 51,
         "val": 3,
         "test": 6
       }
@@ -381,10 +381,10 @@
       }
     },
     "05927": {
-      "n_utts": 71,
-      "minutes": 5.93,
+      "n_utts": 70,
+      "minutes": 5.83,
       "splits": {
-        "train": 60,
+        "train": 59,
         "val": 4,
         "test": 7
       }
@@ -453,10 +453,10 @@
       }
     },
     "07524": {
-      "n_utts": 93,
-      "minutes": 8.22,
+      "n_utts": 92,
+      "minutes": 8.07,
       "splits": {
-        "train": 79,
+        "train": 78,
         "val": 5,
         "test": 9
       }
@@ -489,10 +489,10 @@
       }
     },
     "09140": {
-      "n_utts": 79,
-      "minutes": 8.11,
+      "n_utts": 78,
+      "minutes": 8.0,
       "splits": {
-        "train": 67,
+        "train": 66,
         "val": 4,
         "test": 8
       }
@@ -510,23 +510,23 @@
   "top_speakers_by_utts": [
     [
       "02894",
-      146
+      143
     ],
     [
       "04689",
-      111
+      110
     ],
     [
       "00574",
-      98
-    ],
-    [
-      "00271",
-      93
+      95
     ],
     [
       "07524",
-      93
+      92
+    ],
+    [
+      "00271",
+      91
     ]
   ]
 }

@@ -13,6 +13,9 @@ What changed (search for "HKL:" in this file):
   * validation on the *val* split with fixed noise; best checkpoint = lowest val_loss_select, the weighted
     full-utterance mel + KL + duration loss (mel alone never sees the text encoder, so it cannot rank HKL);
   * the discriminator is frozen during the generator step, so generator gradients cannot leak into it;
+  * the clip order depends only on the seed and the epoch: every system sees the same batches, and a resumed
+    run continues with the next batch; starting a finished run again does nothing;
+  * batches with an unusually high KL loss are written to kl_outliers.csv with their worst clip;
   * CSV logs, run_info.json (git commit, pip freeze, front-end version, param counts), 10 val samples;
   * no wandb / hub push / uroman.
 
@@ -34,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
@@ -49,12 +53,12 @@ sys.path.insert(0, str(REPO / "third_party" / "finetune-hf-vits"))
 
 import datasets  # noqa: E402
 import transformers  # noqa: E402
-from accelerate import Accelerator, DistributedDataParallelKwargs  # noqa: E402
+from accelerate import Accelerator, DistributedDataParallelKwargs, skip_first_batches  # noqa: E402
 from accelerate.utils import ProjectConfiguration, set_seed  # noqa: E402
 from datasets import Audio, DatasetDict, load_from_disk  # noqa: E402
 from tqdm.auto import tqdm  # noqa: E402
 from transformers import AutoTokenizer, HfArgumentParser, TrainingArguments  # noqa: E402
-from transformers.trainer_pt_utils import LengthGroupedSampler  # noqa: E402
+from transformers.trainer_pt_utils import get_length_grouped_indices  # noqa: E402
 from transformers.trainer_utils import get_last_checkpoint  # noqa: E402
 
 from kannada_frontend import FRONTEND_VERSION, KannadaG2P, KannadaNormalizer, PhonemeTokenizer  # noqa: E402
@@ -73,6 +77,8 @@ class ModelArguments:
     speaker_embedding_size: int = 256
     override_speaker_embeddings: bool = True
     hkl_lr_multiplier: float = field(default=5.0, metadata={"help": "LR multiplier for the HKL branch + prosody head"})
+    layerdrop: float = field(default=0.0, metadata={"help": "chance to skip a whole text-encoder layer in a training step. "
+                                                    "The MMS config has 0.1, which makes the KL loss jump; VITS itself has none"})
     # HKL: every hkl_* field of HKLVitsConfig can be set here (see HKL_DEFAULTS)
     hkl_enabled: bool = HKL_DEFAULTS["hkl_enabled"]
     hkl_hidden: int = HKL_DEFAULTS["hkl_hidden"]
@@ -210,6 +216,29 @@ class DataCollatorHKL:
         return batch
 
 
+class EpochSampler(torch.utils.data.Sampler):
+    """Shuffled order that depends only on (seed, epoch), with clips of similar length together if lengths are given.
+
+    The global random state is not used: it differs between systems (HKL has extra layers to initialise)
+    and between a resumed and an uninterrupted run.
+    """
+
+    def __init__(self, n: int, seed: int, batch_size: int = 1, lengths: Optional[List[int]] = None):
+        self.n, self.seed, self.batch_size, self.lengths, self.epoch = n, seed, batch_size, lengths, 0
+
+    def set_epoch(self, epoch: int) -> None:
+        self.epoch = epoch
+
+    def __len__(self) -> int:
+        return self.n
+
+    def __iter__(self):
+        g = torch.Generator().manual_seed(self.seed * 1_000_003 + self.epoch)
+        if self.lengths is None:
+            return iter(torch.randperm(self.n, generator=g).tolist())
+        return iter(get_length_grouped_indices(self.lengths, self.batch_size, generator=g))
+
+
 # ============================================================================= losses (from upstream)
 def discriminator_loss(disc_real_outputs, disc_generated_outputs):
     loss = 0
@@ -252,6 +281,17 @@ def kl_loss(prior_latents, posterior_log_variance, prior_means, prior_log_varian
     return loss
 
 
+KL_OUTLIER = 15.0  # normal batches are at about 8 when training starts and 4 soon after
+
+
+def kl_per_clip(prior_latents, posterior_log_variance, prior_means, prior_log_variance, labels_mask):
+    """kl_loss of every clip in the batch on its own [B]."""
+    with torch.no_grad():
+        return torch.stack([kl_loss(*(t[i: i + 1].float() for t in (prior_latents, posterior_log_variance, prior_means,
+                                                                    prior_log_variance, labels_mask)))
+                            for i in range(prior_latents.size(0))])
+
+
 # ============================================================================= helpers
 def git_commit() -> str:
     try:
@@ -284,6 +324,32 @@ class CsvLogger:
             w.writerow(row)
 
 
+def drop_rows_after(path: Path, step: int) -> None:
+    """Remove log rows of steps that are about to be trained again (the run stopped after its last checkpoint)."""
+    if not path.exists():
+        return
+    with open(path, encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        fields, rows = reader.fieldnames, list(reader)
+    keep = [r for r in rows if int(r["step"]) <= step]
+    if len(keep) == len(rows):
+        return
+    if not keep:
+        path.unlink()
+        return
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        w.writerows(keep)
+
+
+def is_finished(out_dir: Path, max_steps: int) -> bool:
+    info = out_dir / "run_info.json"
+    if max_steps <= 0 or not info.exists() or not (out_dir / "last").is_dir():
+        return False
+    return json.loads(info.read_text(encoding="utf-8")).get("final_step", -1) >= max_steps
+
+
 def save_training_state(accelerator: Accelerator, path: Path) -> None:
     """Full state for resuming (weights, optimizers, schedulers, RNG).
 
@@ -291,6 +357,18 @@ def save_training_state(accelerator: Accelerator, path: Path) -> None:
     those for copies of one tensor, drops all but one when saving, and then fails to load the checkpoint.
     """
     accelerator.save_state(str(path), safe_serialization=False)
+
+
+@contextmanager
+def keep_random_state():
+    """Restore the random state afterwards. NumPy too: the text encoder draws from it, even in eval mode."""
+    state = np.random.get_state()
+    devices = [torch.cuda.current_device()] if torch.cuda.is_available() else []
+    try:
+        with torch.random.fork_rng(devices=devices):
+            yield
+    finally:
+        np.random.set_state(state)
 
 
 def export_inference_checkpoint(model, discriminator, out_dir: Path, extra: dict) -> None:
@@ -302,7 +380,8 @@ def export_inference_checkpoint(model, discriminator, out_dir: Path, extra: dict
     """
     gen_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     disc_state = {k: v.detach().cpu().clone() for k, v in discriminator.state_dict().items()}
-    m = HKLVitsModelForPreTraining(model.config).cpu().float()
+    with keep_random_state():  # the throw-away initial weights must not change the training noise
+        m = HKLVitsModelForPreTraining(model.config).cpu().float()
     m.decoder.apply_weight_norm()
     for flow in m.flow.flows:
         torch.nn.utils.weight_norm(flow.conv_pre)
@@ -355,6 +434,9 @@ def main() -> None:
     last_checkpoint = None
     if out_dir.is_dir() and training_args.do_train and not training_args.overwrite_output_dir:
         last_checkpoint = get_last_checkpoint(str(out_dir))
+        if not data_args.preprocessing_only and is_finished(out_dir, training_args.max_steps):
+            logger.info("***** %s is already finished (%d steps), nothing to do *****", run_id, training_args.max_steps)
+            return
     set_seed(training_args.seed)
 
     # ---------------------------------------------------------------- dataset
@@ -380,6 +462,7 @@ def main() -> None:
     config = HKLVitsConfig.from_pretrained(model_args.model_name_or_path, cache_dir=model_args.cache_dir)
     for k, v in hkl_overrides.items():
         setattr(config, k, v)
+    config.layerdrop = model_args.layerdrop
     with_prosody = bool(config.hkl_enabled and config.hkl_prosody_aux)
 
     # speaker map (HKL: sorted => deterministic across runs)
@@ -487,7 +570,7 @@ def main() -> None:
         (out_dir / "run_info.json").write_text(json.dumps({
             "run_id": run_id, "git_commit": git_commit(), "frontend_version": FRONTEND_VERSION,
             "mas_backend": MAS_BACKEND, "torch": torch.__version__, "transformers": transformers.__version__,
-            "datasets": datasets.__version__, "param_counts": param_counts, "hkl_config": hkl_overrides,
+            "datasets": datasets.__version__, "param_counts": param_counts, "hkl_config": hkl_overrides, "layerdrop": config.layerdrop,
             "n_train": len(vectorized.get("train", [])), "n_eval": len(vectorized.get("eval", [])),
             "speaker_map": speaker_names, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
             "cuda_device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
@@ -512,11 +595,13 @@ def main() -> None:
     train_dataset = vectorized["train"]
     eval_dataset = vectorized.get("eval")
 
+    train_sampler = EpochSampler(
+        len(train_dataset), training_args.seed, per_device_bs,
+        list(train_dataset["tokens_input_length"]) if training_args.group_by_length else None,
+    ) if training_args.do_train else None
     train_dataloader = DataLoader(
-        train_dataset, shuffle=not training_args.group_by_length, collate_fn=data_collator,
-        batch_size=per_device_bs, num_workers=training_args.dataloader_num_workers,
-        sampler=LengthGroupedSampler(batch_size=per_device_bs, dataset=train_dataset,
-                                     lengths=train_dataset["tokens_input_length"]) if training_args.group_by_length else None,
+        train_dataset, collate_fn=data_collator, batch_size=per_device_bs, num_workers=training_args.dataloader_num_workers,
+        sampler=train_sampler, generator=torch.Generator().manual_seed(training_args.seed),  # not the global random state
     ) if training_args.do_train else None
     eval_dataloader = DataLoader(eval_dataset, shuffle=False, collate_fn=data_collator,
                                  batch_size=training_args.per_device_eval_batch_size,
@@ -566,6 +651,9 @@ def main() -> None:
      train_dataloader, eval_dataloader) = accelerator.prepare(
         model, discriminator, gen_optimizer, gen_lr_scheduler, disc_optimizer, disc_lr_scheduler,
         train_dataloader, eval_dataloader)
+    # with several GPUs each one gets only its share of the batches
+    num_update_steps_per_epoch = math.ceil(len(train_dataloader) / training_args.gradient_accumulation_steps)
+    training_args.num_train_epochs = math.ceil(training_args.max_steps / num_update_steps_per_epoch)
     if accelerator.is_main_process and training_args.report_to:
         accelerator.init_trackers(training_args.project_name, training_args.to_sanitized_dict())
 
@@ -574,6 +662,7 @@ def main() -> None:
     num_speakers = unwrapped.config.num_speakers
     train_csv = CsvLogger(out_dir / "train_log.csv", accelerator.is_main_process)
     val_csv = CsvLogger(out_dir / "val_log.csv", accelerator.is_main_process)
+    kl_csv = CsvLogger(out_dir / "kl_outliers.csv", accelerator.is_main_process)
 
     logger.info("***** Running training *****")
     logger.info("  examples=%d epochs=%d bs/device=%d accum=%d total steps=%d  HKL params=%d (lr x%.1f)",
@@ -600,10 +689,17 @@ def main() -> None:
         global_step = int(os.path.basename(last_checkpoint).split("-")[1])
         first_epoch = global_step // num_update_steps_per_epoch
 
+    skip_batches = (global_step % num_update_steps_per_epoch) * training_args.gradient_accumulation_steps
+    if accelerator.is_main_process:
+        for log_file in ("train_log.csv", "val_log.csv", "kl_outliers.csv"):
+            drop_rows_after(out_dir / log_file, global_step)
+
     best_val = {"val_loss_select": float("inf"), "step": -1}
     best_path = out_dir / "best_val.json"
     if best_path.exists():
-        best_val = json.loads(best_path.read_text(encoding="utf-8"))
+        saved = json.loads(best_path.read_text(encoding="utf-8"))
+        if saved["step"] <= global_step:  # a later step will be trained and validated again
+            best_val = saved
 
     def speaker_embeddings_for(spk):
         if num_speakers > 1 and spk is not None:
@@ -613,8 +709,7 @@ def main() -> None:
     # ---------------------------------------------------------------- validation
     def run_validation(step: int) -> dict:
         # Same noise at every validation (comparable steps/runs) without disturbing the training RNG.
-        devices = [accelerator.device] if accelerator.device.type == "cuda" else []
-        with torch.random.fork_rng(devices=devices), torch.no_grad():
+        with keep_random_state(), torch.no_grad():
             torch.manual_seed(1234)
             return _run_validation(step)
 
@@ -687,9 +782,15 @@ def main() -> None:
     model.train()
     done = False
     for epoch in range(first_epoch, training_args.num_train_epochs):
-        if training_args.do_step_schedule_per_epoch:
+        if global_step >= training_args.max_steps:
+            break
+        train_sampler.set_epoch(epoch)
+        epoch_batches = train_dataloader
+        if skip_batches:  # resumed inside this epoch: its learning rate is already set, its first batches are done
+            epoch_batches, skip_batches = skip_first_batches(train_dataloader, skip_batches), 0
+        elif training_args.do_step_schedule_per_epoch:
             disc_lr_scheduler.step(); gen_lr_scheduler.step()
-        for batch in train_dataloader:
+        for batch in epoch_batches:
             with accelerator.accumulate(model, discriminator):
                 out = model(input_ids=batch["input_ids"], attention_mask=batch["attention_mask"], labels=batch["labels"],
                             labels_attention_mask=batch["labels_attention_mask"], speaker_id=batch["speaker_id"],
@@ -746,6 +847,12 @@ def main() -> None:
                         "loss_kl": float(loss_kl), "loss_fmaps": float(loss_fmaps), "loss_gen": float(loss_gen),
                         "loss_disc": float(loss_disc), "loss_real_disc": float(loss_real_disc), "loss_fake_disc": float(loss_fake_disc)}
                 logs.update(unwrapped.hkl_stats()); logs.update(prosody_logs)
+                if logs["loss_kl"] > KL_OUTLIER:
+                    per_clip = kl_per_clip(out.prior_latents, out.posterior_log_variances, out.prior_means,
+                                           out.prior_log_variances, out.labels_padding_mask).tolist()
+                    worst = max(range(len(per_clip)), key=per_clip.__getitem__)
+                    kl_csv.log({"step": global_step, "loss_kl": logs["loss_kl"], "worst_clip": batch["ids"][worst],
+                                "worst_clip_kl": per_clip[worst], "median_clip_kl": float(np.median(per_clip))})
                 if global_step % training_args.logging_steps == 0:
                     train_csv.log(logs)
                     if training_args.report_to:

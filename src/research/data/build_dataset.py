@@ -56,6 +56,7 @@ from research.data.common import (  # noqa: E402
     is_special_transcript,
     nfc,
     read_csv,
+    sentence_key,
     sha256_of,
     write_csv,
 )
@@ -77,7 +78,6 @@ MAX_TEST, MAX_VAL = 500, 200
 SILENCE_PEAK = 1e-3
 SPLITS = ("train", "val", "test")
 _KANNADA_LETTER = re.compile(r"[ಅ-ಹೞೠೡ]")
-_NOT_KANNADA = re.compile(r"[^ಀ-೿]")
 _LATIN = re.compile(r"[A-Za-z]")
 
 
@@ -156,7 +156,7 @@ def check_rows(rows: list[dict], base: Path, default_speaker: str | None) -> tup
             src = Path(r["wav_path"].replace("\\", "/"))
             r["source"] = src if src.is_absolute() else base / src
             normalized = normalizer.normalize(r["text"])
-            r["key"] = _NOT_KANNADA.sub("", normalized)  # same words, whatever the spacing or punctuation
+            r["key"] = sentence_key(normalized)
             if not _KANNADA_LETTER.search(r["key"]):
                 reason = "no Kannada text"
             elif _LATIN.search(normalized):

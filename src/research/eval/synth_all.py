@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from research.eval.common import OUTPUTS_DIR, RUNS_DIR, load_systems, reference_items, write_table  # noqa: E402
+from research.data.common import sha256_of  # noqa: E402
 from research.hkl.synthesize import Synthesizer, utterance_seed  # noqa: E402
 
 
@@ -22,6 +23,15 @@ def checkpoint_for(entry: dict) -> Path | None:
     if "run" not in entry:
         return None
     return RUNS_DIR / entry["run"] / entry.get("checkpoint", "best")
+
+
+def checkpoint_sha(ckpt: Path | None) -> str | None:
+    return sha256_of(ckpt / "model.safetensors") if ckpt else None
+
+
+def is_current(settings: Path, sha: str | None) -> bool:
+    """True if this set was synthesised with exactly this checkpoint (None: a published model)."""
+    return settings.exists() and json.loads(settings.read_text(encoding="utf-8")).get("checkpoint_sha256") == sha
 
 
 def main() -> None:
@@ -47,7 +57,8 @@ def main() -> None:
         if ckpt is not None and not ckpt.is_dir():
             print(f"[skip] {name}: checkpoint {ckpt} not found")
             continue
-        todo = [s for s in sets if args.force or not (OUTPUTS_DIR / name / s / "synth_settings.json").exists()]
+        sha = checkpoint_sha(ckpt)
+        todo = [s for s in sets if args.force or not is_current(OUTPUTS_DIR / name / s / "synth_settings.json", sha)]
         if not todo:
             print(f"[done] {name}")
             continue
@@ -69,7 +80,8 @@ def main() -> None:
                             "normalized_text": res.normalized_text, "audio_s": round(res.seconds, 4),
                             "latency_s": round(res.latency_s, 5)})
             write_table(out / "synth_log.csv", log)
-            settings = synth.settings() | {"entry": entry, "set": set_name, "n": len(log), "base_seed": args.seed}
+            settings = synth.settings() | {"entry": entry, "set": set_name, "n": len(log), "base_seed": args.seed,
+                                           "checkpoint_sha256": sha}
             (out / "synth_settings.json").write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
             print(f"[ok] {name}/{set_name}: {len(log)} wavs")
         del synth
