@@ -10,6 +10,7 @@ is written and pronounced. The research question: **does that added knowledge ma
 | Understand the names S0, S1, S2, A1… | [Keywords](#keywords) |
 | Know how the model is built and tested | [Building Model](#building-model) |
 | **Set up a GPU and start training** | [GPU setup and training, step by step](#gpu-setup-and-training-step-by-step) |
+| Test everything free on Google Colab first | [Test on Google Colab](#test-on-google-colab-first) |
 | Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
 | Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
 | Contribute, or read the design details | [CONTRIBUTING.md](CONTRIBUTING.md) |
@@ -196,6 +197,16 @@ evaluation scripts generate.
 
 ↓ lower is better, ↑ higher is better. The scores are explained in [Keywords](#scores). MCD and F0 RMSE do not apply to S0,
 because it speaks with a different voice from the recordings.
+
+## Test on Google Colab first
+
+Before paying for a GPU, check that everything works on Colab's free one:
+
+1. Open **[notebooks/colab_test.ipynb in Colab](https://colab.research.google.com/github/Ravikumar-Pawar/hkl-vits-kannada-tts/blob/ravi-changes/notebooks/colab_test.ipynb)**.
+2. Choose Runtime → Change runtime type → **T4 GPU**.
+3. Run the cells from top to bottom. The last check prints `READY for the real GPU` or shows what failed.
+
+It trains S1 and S2 for only 40 steps, so it proves that the pipeline works, not that the model is good.
 
 ## GPU setup and training, step by step
 

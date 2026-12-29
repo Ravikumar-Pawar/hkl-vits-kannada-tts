@@ -284,6 +284,15 @@ class CsvLogger:
             w.writerow(row)
 
 
+def save_training_state(accelerator: Accelerator, path: Path) -> None:
+    """Full state for resuming (weights, optimizers, schedulers, RNG).
+
+    Not safetensors: on a GPU the HKL BiLSTM keeps all its weights in one memory block. accelerate takes
+    those for copies of one tensor, drops all but one when saving, and then fails to load the checkpoint.
+    """
+    accelerator.save_state(str(path), safe_serialization=False)
+
+
 def export_inference_checkpoint(model, discriminator, out_dir: Path, extra: dict) -> None:
     """Save a weight-norm-free copy of the generator (+discriminator) that from_pretrained() can load.
 
@@ -750,7 +759,7 @@ def main() -> None:
                         for d in cks[: max(0, len(cks) - training_args.save_total_limit + 1)]:
                             shutil.rmtree(out_dir / d, ignore_errors=True)
                     accelerator.wait_for_everyone()
-                    accelerator.save_state(str(out_dir / f"checkpoint-{global_step}"))
+                    save_training_state(accelerator, out_dir / f"checkpoint-{global_step}")
 
                 if training_args.do_eval and training_args.eval_steps and global_step % training_args.eval_steps == 0:
                     res = run_validation(global_step)

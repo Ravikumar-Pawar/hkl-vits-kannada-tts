@@ -59,7 +59,7 @@ hkl-vits-kannada-tts/
 │   ├── cnn_model/              old CNN baseline (not used in the paper)
 │   ├── testing/                old evaluation harness (results invalid; kept for reference)
 │   └── legacy/                 retired fake trainer and old model code
-├── tests/                      pytest suite (199 tests)
+├── tests/                      pytest suite (200 tests)
 ├── scripts/                    GPU machine setup, train.sh, run_parallel.sh, run_status.sh
 ├── manifests/                  the fixed train/val/test split + SHA256SUMS (committed, never regenerate)
 ├── results/                    small result JSONs (data checks, stats, param counts); runs/ and eval output are git-ignored
@@ -333,7 +333,7 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
   `sys.path.insert(0, str(Path(__file__).resolve().parents[2]))` (= `src/`). Get data paths from
   `research.data.common` (`REPO_ROOT`, `MANIFEST_DIR`, `RESULTS_DIR`) instead of building your own.
 - Base model licence: MMS is CC BY-NC 4.0, and fine-tuned models inherit it (non-commercial).
-- Run `pytest tests -q -p no:warnings` before every commit (expect 199 passed; `test_metrics.py` skips if the
+- Run `pytest tests -q -p no:warnings` before every commit (expect 200 passed; `test_metrics.py` skips if the
   prepared audio is missing).
 
 ---
