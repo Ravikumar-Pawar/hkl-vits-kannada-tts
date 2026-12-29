@@ -1,6 +1,7 @@
 # Contributor guide: HKL-VITS Kannada TTS
 
-This is the only project document in the repository. It covers what the project is, what has been done, where
+This is the working guide for contributors. The design is explained in
+[docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md). This file covers what the project is, what has been done, where
 everything lives, how to run it, and what comes next. Last updated 2026-12-28 (branch `ravi-changes`).
 
 ---
@@ -59,6 +60,7 @@ hkl-vits-kannada-tts/
 │   ├── cnn_model/              old CNN baseline (not used in the paper)
 │   ├── testing/                old evaluation harness (results invalid; kept for reference)
 │   └── legacy/                 retired fake trainer and old model code
+├── docs/                       TECHNICAL_DOCUMENTATION.md
 ├── tests/                      pytest suite (205 tests)
 ├── scripts/                    GPU machine setup, train.sh, run_parallel.sh, run_status.sh
 ├── manifests/                  the fixed train/val/test split + SHA256SUMS (committed, never regenerate)

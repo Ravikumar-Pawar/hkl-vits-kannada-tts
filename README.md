@@ -13,7 +13,8 @@ is written and pronounced. The research question: **does that added knowledge ma
 | Test everything free on Google Colab first | [Test on Google Colab](#test-on-google-colab-first) |
 | Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
 | Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
-| Contribute, or read the design details | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Read how the research is implemented | [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) |
+| Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## Keywords
 
@@ -365,6 +366,7 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | `src/kannada_frontend/` | Normaliser and G2P |
 | `src/research/` | `data/`, `configs/`, `hkl/` (model, training, synthesis), `eval/`, `mos/` (listening test), `gold/` |
 | `src/app/` | Web demo |
+| `docs/` | Technical documentation |
 | `scripts/` | GPU setup, training and status scripts |
 | `manifests/` | The fixed data split |
 | `tests/` | Automatic tests: `pytest tests -q -p no:warnings` |
