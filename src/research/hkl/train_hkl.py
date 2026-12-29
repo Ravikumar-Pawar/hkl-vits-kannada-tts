@@ -784,7 +784,8 @@ def main() -> None:
     for epoch in range(first_epoch, training_args.num_train_epochs):
         if global_step >= training_args.max_steps:
             break
-        train_sampler.set_epoch(epoch)
+        # through the loader: accelerate counts epochs itself, from 0 after a resume, and overrides the sampler
+        train_dataloader.set_epoch(epoch)
         epoch_batches = train_dataloader
         if skip_batches:  # resumed inside this epoch: its learning rate is already set, its first batches are done
             epoch_batches, skip_batches = skip_first_batches(train_dataloader, skip_batches), 0
