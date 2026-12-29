@@ -99,16 +99,87 @@ are correct answers for the front-end. The last two must be checked by a native 
 
 ## Building Model
 
-```
-Kannada text ─► normaliser ─┬─► letters ─► MMS text encoder ───────────► (+) ─► VITS ─► audio
-                            │                                             ▲
-                            ├─► letters ─► Transformer ──┐                │ × alpha
-                            └─► G2P sounds ─► BiLSTM ────┴─► cross-attention
-                                              HKL branch
+### How the model turns text into speech
+
+Follow the arrows from top to bottom. The example is the real output of this code for `ಮನೆ 5 ಇದೆ`.
+
+```mermaid
+flowchart TD
+    A["<b>Kannada text</b><br/>ಮನೆ 5 ಇದೆ"] --> B["<b>1. Normaliser</b><br/>writes numbers as words<br/>ಮನೆ ಐದು ಇದೆ"]
+
+    B --> M["<b>2. MMS text encoder</b><br/>already knows basic Kannada speech"]
+    B --> H
+
+    subgraph HKL[" "]
+        H["<b>3. HKL branch: our contribution</b><br/>reads the same text in two ways"]
+        H -->|as sounds| G
+        H -->|as letters| C
+        G["<b>G2P</b><br/>letters to sounds<br/>mane aidu ide"] --> D["<b>Sound reader</b><br/>BiLSTM"]
+        C["<b>Letter reader</b><br/>Transformer"] --> X["<b>Cross-attention</b><br/>matches each letter with its sounds"]
+        D --> X
+        X --> L["<b>Gate alpha</b><br/>how much HKL to use<br/>starts at 0, learned in training"]
+    end
+
+    M --> P(("<b>4. Add</b>"))
+    L --> P
+    P --> T["<b>5. Duration predictor</b><br/>how long is each sound?"]
+    P --> V["<b>6. VITS flow + decoder</b><br/>creates the sound wave"]
+    T --> V
+    S["<b>Speaker</b><br/>whose voice?"] --> T
+    S --> V
+    V --> O["<b>Speech</b><br/>16 kHz audio"]
+
+    classDef io fill:#e8eaed,stroke:#5f6368,color:#202124
+    classDef mms fill:#d2e3fc,stroke:#1967d2,color:#202124
+    classDef hkl fill:#ceead6,stroke:#188038,color:#202124
+    class A,B,O,S io
+    class M,P,T,V mms
+    class H,G,C,D,X,L hkl
+    style HKL fill:transparent,stroke:#188038,stroke-width:2px
 ```
 
-The HKL branch reads the text as letters and as sounds, joins the two, and adds the result to the MMS text encoder. Because `alpha`
-starts at 0, training starts from exactly the MMS model.
+**Blue** = the pretrained MMS model. **Green** = the Kannada knowledge we add. **Grey** = input, text
+preparation and output (the same for every trained system).
+
+| Step | In simple words |
+|---|---|
+| 1. Normaliser | Text has symbols that cannot be read letter by letter, so `5` becomes ಐದು |
+| 2. MMS text encoder | The pretrained model turns the letters into numbers that describe the speech |
+| 3. HKL branch | Reads the same text twice, as **letters** and as **sounds**, and works out which sounds belong to which letter |
+| 4. Add | The HKL result × `alpha` is added to the MMS result. At the start `alpha` = 0, so the model is exactly MMS |
+| 5. Duration predictor | Decides how long to hold each sound |
+| 6. VITS flow + decoder | Produces the audio in the chosen speaker's voice |
+
+**Remove the HKL branch and you have S1; keep it and you have S2.** That is the comparison this project makes.
+
+### From recordings to results
+
+```mermaid
+flowchart TD
+    R["<b>Recordings + text</b><br/>2,214 clips"] --> P["<b>Prepare</b><br/>16 kHz, trim silence, split"]
+    P --> TR["<b>Train set</b><br/>1,886 clips"]
+    P --> VA["<b>Validation set</b><br/>109 clips"]
+    P --> TE["<b>Test set</b><br/>219 clips"]
+    MM["<b>Pretrained MMS</b>"] --> T1["<b>Train S1</b><br/>without HKL"]
+    MM --> T2["<b>Train S2</b><br/>with HKL"]
+    TR --> T1
+    TR --> T2
+    T1 --> BE["<b>Choose the best checkpoint</b><br/>of each run"]
+    T2 --> BE
+    VA --> BE
+    BE --> EV["<b>Test S1 and S2</b><br/>on sentences they never trained on"]
+    TE --> EV
+    EV --> RE["<b>Result</b><br/>does HKL make the speech better?"]
+
+    classDef data fill:#e8eaed,stroke:#5f6368,color:#202124
+    classDef mms fill:#d2e3fc,stroke:#1967d2,color:#202124
+    classDef hkl fill:#ceead6,stroke:#188038,color:#202124
+    class R,P,TR,VA,TE,BE,EV,RE data
+    class MM,T1 mms
+    class T2 hkl
+```
+
+### Model size
 
 | System | Generator size |
 |---|---|
