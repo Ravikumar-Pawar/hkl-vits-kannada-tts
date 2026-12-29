@@ -122,9 +122,11 @@ Thumbs.db
 # research-v2 (2026-11-12)
 # =================================
 .venv/
-dataset/hf_openslr79/
+# every dataset, raw or prepared (build_dataset.py); only manifests/ is committed
+dataset/*
 checkpoints/*/
 results/runs/
+results/datasets/*/runs/
 results/eval/_selftest/
 outputs/*
 !outputs/.gitkeep

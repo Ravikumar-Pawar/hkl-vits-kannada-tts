@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[1]
 REPO = SRC.parent
 sys.path.insert(0, str(SRC))
+from research.data.common import RESULTS_DIR  # noqa: E402
 from research.eval.stats import holm  # noqa: E402
 
 N_BOOT = 10_000
@@ -121,7 +122,7 @@ def main() -> None:
         summary["cmos"] = {"pair": "S2 vs S1 (positive = S2 better)", "n": len(v), "mean": float(v.mean()),
                            "ci95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
                            "p": float(wilcoxon(v).pvalue) if np.any(v != 0) else 1.0}
-    out = REPO / "results" / "mos"
+    out = RESULTS_DIR / "mos"
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     (out / "responses_anonymised.json").write_text(json.dumps(anon, indent=1, ensure_ascii=False), encoding="utf-8")

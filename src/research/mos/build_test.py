@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[1]
 REPO = SRC.parent
 sys.path.insert(0, str(SRC))
-from research.eval.common import OUTPUTS_DIR, load_wav, read_table  # noqa: E402
+from research.eval.common import OUTPUTS_DIR, SETS, load_wav, read_table  # noqa: E402
 
 SEED = 1234
 TARGET_RMS_DB = -23.0
@@ -53,7 +53,7 @@ def main() -> None:
 
     names, labels = args.mos.split(","), args.labels.split(",")
     assert len(names) == len(labels)
-    rows = read_table(REPO / "manifests" / "test.csv")
+    rows = read_table(SETS["test"])
     rows = [r for r in rows if 3.0 <= float(r["duration_s"]) <= 10.0]
     rng = random.Random(SEED)
 

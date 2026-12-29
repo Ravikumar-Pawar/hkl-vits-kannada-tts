@@ -26,9 +26,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.eval.common import EVAL_DIR, load_systems, read_table  # noqa: E402
+from research.eval.common import EVAL_DIR, SYSTEMS_FILE, load_systems, read_table  # noqa: E402
 
-SYSTEMS_JSON = Path(__file__).resolve().parent / "systems.json"
 N_BOOT = 10_000
 RNG_SEED = 1234
 ASR_FILES = {"asr_mms.csv": "mms", "asr_2.csv": "asr2"}
@@ -87,7 +86,7 @@ def load_run_metrics(name: str, set_name: str) -> dict[str, dict[str, dict]]:
 
 
 def main() -> None:
-    cfg = json.loads(SYSTEMS_JSON.read_text(encoding="utf-8"))
+    cfg = json.loads(SYSTEMS_FILE.read_text(encoding="utf-8"))
     entries = load_systems() + [{"name": "GT", "system": "GT", "seed": 0}]
     rng = np.random.default_rng(RNG_SEED)
     summary: dict = {"n_boot": N_BOOT, "sets": {}}

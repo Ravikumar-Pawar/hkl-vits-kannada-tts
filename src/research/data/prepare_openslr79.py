@@ -41,6 +41,7 @@ from research.data.common import (  # noqa: E402
     RAW_ZIP,
     TARGET_SR,
     read_raw_tsv,
+    require_openslr79,
     speaker_id_from_utt_id,
     verify_raw_files,
     write_csv,
@@ -54,14 +55,16 @@ MIN_KEEP_S = 0.5            # refuse to write anything shorter than this (would 
 SOXR_QUALITY = "VHQ"
 
 
-def _process_one(args: tuple[str, str, bytes, str]) -> dict:
-    """Worker: (utt_id, text, wav_bytes, out_path) -> metadata row."""
+def condition_audio(source) -> tuple[np.ndarray, dict]:
+    """Read ``source`` (path or file object) -> (16 kHz mono trimmed, levelled float32 audio, metadata).
+
+    Shared by every dataset, so all corpora get exactly the same audio treatment.
+    """
     import librosa
     import soundfile as sf
     import soxr
 
-    utt_id, text, wav_bytes, out_path = args
-    audio, sr = sf.read(io.BytesIO(wav_bytes), dtype="float32", always_2d=True)
+    audio, sr = sf.read(source, dtype="float32", always_2d=True)
     audio = audio.mean(axis=1)
     raw_duration = len(audio) / sr
     if sr != TARGET_SR:
@@ -88,12 +91,7 @@ def _process_one(args: tuple[str, str, bytes, str]) -> dict:
         gain = PEAK_LIMIT / peak
     out = np.clip(trimmed * gain, -1.0, 1.0).astype(np.float32)
 
-    sf.write(out_path, out, TARGET_SR, subtype="PCM_16")
-    return {
-        "id": utt_id,
-        "speaker": speaker_id_from_utt_id(utt_id),
-        "text": text,
-        "wav_path": out_path,
+    return out, {
         "source_sr": sr,
         "duration_raw_s": round(raw_duration, 4),
         "duration_s": round(len(out) / TARGET_SR, 4),
@@ -105,6 +103,16 @@ def _process_one(args: tuple[str, str, bytes, str]) -> dict:
     }
 
 
+def _process_one(args: tuple[str, str, bytes, str]) -> dict:
+    """Worker: (utt_id, text, wav_bytes, out_path) -> metadata row."""
+    import soundfile as sf
+
+    utt_id, text, wav_bytes, out_path = args
+    out, info = condition_audio(io.BytesIO(wav_bytes))
+    sf.write(out_path, out, TARGET_SR, subtype="PCM_16")
+    return {"id": utt_id, "speaker": speaker_id_from_utt_id(utt_id), "text": text, "wav_path": out_path, **info}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--zip", type=Path, default=RAW_ZIP)
@@ -113,6 +121,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=None, help="process only the first N utterances (smoke test)")
     args = ap.parse_args()
+    require_openslr79("prepare_openslr79.py")
 
     t0 = time.time()
     print("Verifying raw file hashes ...")

@@ -21,7 +21,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.eval.common import REPO, reference_items  # noqa: E402
+from research.eval.common import RESULTS_DIR, reference_items  # noqa: E402
 from research.hkl.synthesize import Synthesizer, utterance_seed  # noqa: E402
 
 
@@ -52,7 +52,7 @@ def main() -> None:
            "rtf_median": float(np.median(rtfs)), "rtf_p90": float(np.percentile(rtfs, 90)),
            "latency_median_s": float(np.median(lat)), "torch": torch.__version__,
            "measured": time.strftime("%Y-%m-%d %H:%M:%S")}
-    path = REPO / "results" / "rtf.json"
+    path = RESULTS_DIR / "rtf.json"
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"measurements": []}
     data["measurements"].append(rec)
     path.parent.mkdir(parents=True, exist_ok=True)

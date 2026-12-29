@@ -1,12 +1,11 @@
 """P1.2d: export the manifests as a Hugging Face ``datasets`` DatasetDict on disk.
 
 The training script loads it with ``datasets.load_from_disk``. Columns:
-    id, speaker (OpenSLR id string), speaker_id (int index from manifests/speakers.json),
+    id, speaker (original speaker name), speaker_id (int index from speakers.json),
     text_raw, text_clean, duration_s, audio (16 kHz, decoded lazily)
 
-Audio is referenced by path (relative paths are resolved against the repo root at export
-time), so the exported folder is small; copy ``dataset/openslr79_16k/`` with it when moving
-to the training machine, or re-run this script there (it is deterministic).
+The audio is embedded in the exported folder, so it can be copied to the training machine on its
+own, or re-created there (the export is deterministic). HKL_DATASET selects the dataset.
 
 Usage:
     python src/research/data/export_hf.py [--out dataset/hf_openslr79]
@@ -20,16 +19,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.data.common import MANIFEST_DIR, REPO_ROOT, TARGET_SR, read_csv  # noqa: E402
+from research.data.common import PATHS, TARGET_SR, DatasetPaths, read_csv  # noqa: E402
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=REPO_ROOT / "dataset" / "hf_openslr79")
-    ap.add_argument("--absolute-paths", action="store_true",
-                    help="store absolute wav paths (default: relative to the repo root, resolved at load time)")
-    args = ap.parse_args()
-
+def export(paths: DatasetPaths, out: Path | None = None) -> Path:
+    out = out or paths.hf
     from datasets import Audio, Dataset, DatasetDict, Features, Value
 
     features = Features({
@@ -44,13 +38,11 @@ def main() -> None:
     dd = {}
     sums = {}
     for split in ("train", "val", "test"):
-        rows = read_csv(MANIFEST_DIR / f"{split}.csv")
-        wav_paths = []
-        for r in rows:
-            p = REPO_ROOT / r["wav_path"]
+        rows = read_csv(paths.manifests / f"{split}.csv")
+        wavs = [paths.root / r["wav_path"] for r in rows]
+        for p in wavs:
             if not p.is_file():
                 raise FileNotFoundError(p)
-            wav_paths.append(str(p) if args.absolute_paths else r["wav_path"])
         ds = Dataset.from_dict({
             "id": [r["id"] for r in rows],
             "speaker": [r["speaker"] for r in rows],
@@ -58,18 +50,18 @@ def main() -> None:
             "text_raw": [r["text_raw"] for r in rows],
             "text_clean": [r["text_clean"] for r in rows],
             "duration_s": [float(r["duration_s"]) for r in rows],
-            "audio": [str(REPO_ROOT / p) if not args.absolute_paths else p for p in wav_paths],
+            "audio": [str(p) for p in wavs],
         }, features=features)
         dd[split] = ds
-        sums[split] = hashlib.sha256((MANIFEST_DIR / f"{split}.csv").read_bytes()).hexdigest()
+        sums[split] = hashlib.sha256((paths.manifests / f"{split}.csv").read_bytes()).hexdigest()
         print(split, len(ds))
 
     dsd = DatasetDict(dd)
-    args.out.mkdir(parents=True, exist_ok=True)
-    dsd.save_to_disk(str(args.out))
-    (args.out / "provenance.json").write_text(json.dumps({
+    out.mkdir(parents=True, exist_ok=True)
+    dsd.save_to_disk(str(out))
+    (out / "provenance.json").write_text(json.dumps({
         "manifest_sha256": sums,
-        "speakers": json.loads((MANIFEST_DIR / "speakers.json").read_text(encoding="utf-8")),
+        "speakers": json.loads((paths.manifests / "speakers.json").read_text(encoding="utf-8")),
         "sampling_rate": TARGET_SR,
     }, indent=2), encoding="utf-8")
     # smoke: read one example back without torchcodec (the training script decodes with soundfile too)
@@ -78,12 +70,18 @@ def main() -> None:
     import soundfile as sf
     from datasets import load_from_disk
 
-    back = load_from_disk(str(args.out))
+    back = load_from_disk(str(out))
     ex = back["train"].cast_column("audio", Audio(decode=False))[0]
     wav, sr = sf.read(io.BytesIO(ex["audio"]["bytes"]), dtype="float32")
     assert sr == TARGET_SR, sr
-    print("example:", ex["id"], ex["speaker_id"], sr, len(wav), ex["text_clean"][:40])
-    print("saved to", args.out)
+    print("saved to", out)
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, default=None, help=f"default: {PATHS.hf}")
+    export(PATHS, ap.parse_args().out)
 
 
 if __name__ == "__main__":

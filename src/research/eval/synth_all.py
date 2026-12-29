@@ -14,14 +14,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.eval.common import OUTPUTS_DIR, REPO, load_systems, reference_items, write_table  # noqa: E402
+from research.eval.common import OUTPUTS_DIR, RUNS_DIR, load_systems, reference_items, write_table  # noqa: E402
 from research.hkl.synthesize import Synthesizer, utterance_seed  # noqa: E402
 
 
 def checkpoint_for(entry: dict) -> Path | None:
     if "run" not in entry:
         return None
-    return REPO / "results" / "runs" / entry["run"] / entry.get("checkpoint", "best")
+    return RUNS_DIR / entry["run"] / entry.get("checkpoint", "best")
 
 
 def main() -> None:

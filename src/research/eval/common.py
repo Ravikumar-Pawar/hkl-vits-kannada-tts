@@ -17,12 +17,16 @@ for p in (SRC, REPO / "third_party" / "finetune-hf-vits"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+from research.data.common import DATASET, DEFAULT_DATASET, PATHS, RESULTS_DIR  # noqa: E402  (HKL_DATASET)
+
 SR = 16000
-EVAL_DIR = REPO / "results" / "eval"
-OUTPUTS_DIR = REPO / "outputs"
-SYSTEMS_FILE = Path(__file__).resolve().parent / "systems.json"
+EVAL_DIR = RESULTS_DIR / "eval"
+RUNS_DIR = RESULTS_DIR / "runs"
+OUTPUTS_DIR = PATHS.outputs
+# other datasets: make_configs.py --dataset <name> writes the systems list next to the configs
+SYSTEMS_FILE = Path(__file__).resolve().parent / "systems.json" if DATASET == DEFAULT_DATASET else PATHS.configs / "systems.json"
 SETS = {
-    "test": REPO / "manifests" / "test.csv",
+    "test": PATHS.manifests / "test.csv",
     "targeted": SRC / "research" / "gold" / "targeted_testset.tsv",
 }
 
@@ -67,6 +71,8 @@ def write_table(path: str | Path, rows: list[dict], fields: Iterable[str] | None
 
 
 def load_systems() -> list[dict]:
+    if not SYSTEMS_FILE.exists():
+        raise SystemExit(f"{SYSTEMS_FILE} not found; run make_configs.py --dataset {DATASET} first")
     return json.loads(SYSTEMS_FILE.read_text(encoding="utf-8"))["systems"]
 
 
@@ -89,5 +95,5 @@ def reference_items(set_name: str, allow_unverified: bool = False) -> list[dict]
         for r in rows:
             items.append({"id": r["id"], "speaker": r["speaker"], "raw_text": r["text_raw"],
                           "ref_text": norm.normalize(r["text_clean"]), "wav_path": str(REPO / r["wav_path"]),
-                          "category": "openslr", "verified": True})
+                          "category": "openslr" if DATASET == DEFAULT_DATASET else DATASET, "verified": True})
     return items

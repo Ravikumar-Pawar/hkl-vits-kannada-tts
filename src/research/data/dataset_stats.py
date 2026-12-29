@@ -2,7 +2,7 @@
 
 Everything here is computed from manifests/*.csv (which come from the prepared 16 kHz
 audio). The ``raw`` block re-reads dataset/raw/line_index_male.tsv so the paper can
-also quote the untrimmed corpus size.
+also quote the untrimmed corpus size (for other datasets: the prepared metadata.csv).
 
 Usage:
     python src/research/data/dataset_stats.py
@@ -18,6 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from research.data.common import (  # noqa: E402
+    DATASET,
+    DEFAULT_DATASET,
     MANIFEST_DIR,
     PREPARED_DIR,
     RESULTS_DIR,
@@ -63,8 +65,10 @@ def _text_stats(texts: list[str]) -> dict:
 def main() -> None:
     splits = {k: read_csv(MANIFEST_DIR / f"{k}.csv") for k in ("train", "val", "test")}
     all_rows = [r for v in splits.values() for r in v]
-    raw = read_raw_tsv()
     meta = {r["id"]: r for r in read_csv(PREPARED_DIR / "metadata.csv")}
+    is_default = DATASET == DEFAULT_DATASET
+    raw = read_raw_tsv() if is_default else [(i, r["text"]) for i, r in meta.items()]
+    source_rates = sorted({int(r["source_sr"]) for r in meta.values()})
     prep_log = json.loads((PREPARED_DIR / "prepare_log.json").read_text(encoding="utf-8"))
 
     speakers = sorted({r["speaker"] for r in all_rows})
@@ -79,8 +83,8 @@ def main() -> None:
     text_counts = Counter(t for _, t in raw)
 
     stats = {
-        "corpus": "OpenSLR SLR79 kn_in_male (He et al., LREC 2020), licence CC BY-SA 4.0",
-        "source_sample_rate_hz": 48000,
+        "corpus": "OpenSLR SLR79 kn_in_male (He et al., LREC 2020), licence CC BY-SA 4.0" if is_default else DATASET,
+        "source_sample_rate_hz": source_rates[0] if len(source_rates) == 1 else source_rates,
         "prepared_sample_rate_hz": 16000,
         "raw": {
             "n_utterances": len(raw),

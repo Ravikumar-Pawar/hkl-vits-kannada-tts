@@ -15,6 +15,7 @@ REPO = SRC.parent
 sys.path.insert(0, str(SRC)); sys.path.insert(0, str(REPO / "third_party" / "finetune-hf-vits"))
 
 from kannada_frontend import FRONTEND_VERSION, PhonemeTokenizer  # noqa: E402
+from research.data.common import RESULTS_DIR  # noqa: E402
 from research.hkl.modeling_hkl import count_parameters, load_hkl_model  # noqa: E402
 
 SYSTEMS = {
@@ -34,7 +35,7 @@ def main() -> None:
     ap.add_argument("--num_speakers", type=int, default=36)
     args = ap.parse_args()
 
-    out = {"base_checkpoint": args.ckpt, "frontend_version": FRONTEND_VERSION,
+    out = {"base_checkpoint": args.ckpt, "num_speakers": args.num_speakers, "frontend_version": FRONTEND_VERSION,
            "phoneme_vocab_size": PhonemeTokenizer().vocab_size, "systems": {}}
     for name, ov in SYSTEMS.items():
         cfg = dict(hkl_phoneme_vocab_size=out["phoneme_vocab_size"], frontend_version=FRONTEND_VERSION)
@@ -46,8 +47,8 @@ def main() -> None:
             m.freeze_backbone()
         out["systems"][name] = count_parameters(m)
         print(name, out["systems"][name])
-    (REPO / "results").mkdir(exist_ok=True)
-    path = REPO / "results" / "param_counts.json"
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    path = RESULTS_DIR / "param_counts.json"
     path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print("written", path)
 

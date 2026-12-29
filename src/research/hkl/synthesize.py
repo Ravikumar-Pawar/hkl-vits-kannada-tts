@@ -66,7 +66,7 @@ class Synthesizer:
         self.tokenizer = tokenizer
         self.kind = kind  # "hkl" | "mms"
         self.device = device
-        self.speaker_map = {str(k).zfill(5): int(v) for k, v in (speaker_map or {}).items()}
+        self.speaker_map = {str(k): int(v) for k, v in (speaker_map or {}).items()}  # speaker name -> index
         self.normalizer = KannadaNormalizer()
         self.g2p = KannadaG2P()
         self.phoneme_tokenizer = phoneme_tokenizer or PhonemeTokenizer()
@@ -101,7 +101,7 @@ class Synthesizer:
         speaker_map = {}
         smap = run_dir / "speaker_map.json"
         if smap.exists():
-            speaker_map = {str(k).zfill(5): v for k, v in json.loads(smap.read_text(encoding="utf-8")).items()}
+            speaker_map = json.loads(smap.read_text(encoding="utf-8"))
         ptok = PhonemeTokenizer.load(run_dir / "phoneme_tokenizer.json") if (run_dir / "phoneme_tokenizer.json").exists() else None
         fv = getattr(model.config, "frontend_version", "unknown")
         if fv not in ("unknown", FRONTEND_VERSION):
@@ -112,9 +112,13 @@ class Synthesizer:
     def speaker_index(self, speaker: Optional[str]) -> Optional[int]:
         if self.kind != "hkl" or getattr(self.model.config, "num_speakers", 1) <= 1:
             return None
-        if speaker is None or str(speaker).zfill(5) not in self.speaker_map:
-            return 0
-        return self.speaker_map[str(speaker).zfill(5)]
+        if speaker is None or speaker == "":
+            return 0  # no speaker asked for (targeted set, web app)
+        for key in (str(speaker), str(speaker).zfill(5)):  # OpenSLR ids: accept 180 for 00180
+            if key in self.speaker_map:
+                return self.speaker_map[key]
+        # never fall back silently: the wrong voice would corrupt every reference metric
+        raise ValueError(f"unknown speaker {speaker!r}; this model knows {sorted(self.speaker_map)[:10]}")
 
     @torch.no_grad()
     def synthesize(self, text: str, speaker: Optional[str] = None, normalize: bool = True, seed: int = 1234,
@@ -178,7 +182,7 @@ def main() -> None:
     inp.add_argument("--manifest", type=Path)
     inp.add_argument("--text")
     ap.add_argument("--text_column", default=None)
-    ap.add_argument("--speaker", default=None, help="OpenSLR speaker id for --text")
+    ap.add_argument("--speaker", default=None, help="speaker name (as in the manifest) for --text")
     ap.add_argument("--out_dir", type=Path, required=True)
     ap.add_argument("--no-normalize", dest="normalize", action="store_false")
     ap.add_argument("--alpha-zero", action="store_true")

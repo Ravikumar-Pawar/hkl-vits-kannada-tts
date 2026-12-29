@@ -18,26 +18,26 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.data.common import MANIFEST_DIR, REPO_ROOT, RESULTS_DIR, read_csv, sha256_of  # noqa: E402
+from research.data.common import PATHS, DatasetPaths, read_csv, sha256_of  # noqa: E402
 
 
-def main() -> None:
+def verify(paths: DatasetPaths) -> dict:
     import soundfile as sf
 
     problems: list[str] = []
-    for line in (MANIFEST_DIR / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+    for line in (paths.manifests / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         h, p = line.split(maxsplit=1)
-        path = REPO_ROOT / p
+        path = paths.root / p
         if not path.exists():
             problems.append(f"missing {p}")
         elif sha256_of(path) != h:
             problems.append(f"hash mismatch {p}")
 
-    splits = {k: read_csv(MANIFEST_DIR / f"{k}.csv") for k in ("train", "val", "test")}
+    splits = {k: read_csv(paths.manifests / f"{k}.csv") for k in ("train", "val", "test")}
     n_checked = 0
     for name, rows in splits.items():
         for r in rows:
-            p = REPO_ROOT / r["wav_path"]
+            p = paths.root / r["wav_path"]
             if not p.exists():
                 problems.append(f"missing wav {r['wav_path']}"); continue
             info = sf.info(str(p))
@@ -59,11 +59,16 @@ def main() -> None:
     report = {"n_wavs_checked": n_checked, "counts": {k: len(v) for k, v in splits.items()},
               "leakage": {k: len(v) for k, v in leaks.items()}, "val_test_shared_sentences": len(vt),
               "problems": problems[:50], "n_problems": len(problems), "ok": not problems}
-    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    (RESULTS_DIR / "data_check.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    paths.results.mkdir(parents=True, exist_ok=True)
+    (paths.results / "data_check.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
+def main() -> None:
+    report = verify(PATHS)
     print(json.dumps({k: report[k] for k in ("n_wavs_checked", "counts", "leakage", "n_problems", "ok")}, indent=2))
-    if problems:
-        print("\n".join(problems[:20]))
+    if not report["ok"]:
+        print("\n".join(report["problems"][:20]))
         raise SystemExit(1)
 
 

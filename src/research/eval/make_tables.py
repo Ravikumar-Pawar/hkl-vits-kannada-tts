@@ -19,9 +19,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.eval.common import EVAL_DIR, REPO  # noqa: E402
+from research.eval.common import DATASET, DEFAULT_DATASET, EVAL_DIR, RESULTS_DIR  # noqa: E402
 
-TABLES = REPO / "results" / "tables"
+TABLES = RESULTS_DIR / "tables"
 SYSTEM_ORDER = ["GT", "S0", "S0n", "S1", "S2", "S2-alpha0", "A1", "A2", "A3", "A4", "A5", "A6"]
 METRIC_LABELS = {
     "corpus_cer_mms": "CER % (MMS-ASR)", "corpus_wer_mms": "WER % (MMS-ASR)", "corpus_cer_asr2": "CER % (ASR-2)",
@@ -134,7 +134,7 @@ def dataset_table(ds: dict) -> str | None:
     rows.append(["total (untrimmed)", str(ds["raw"]["n_utterances"]), str(ds["raw"]["n_speakers"]),
                  fmt(ds["raw"]["hours_untrimmed"], False, 2), fmt(ds["raw"]["duration_untrimmed"]["mean_s"], False, 2)])
     return write("dataset", ["Split", "Utterances", "Speakers", "Hours", "Mean dur. (s)"], rows,
-                 "OpenSLR-79 Kannada male data after preparation (16 kHz, silence-trimmed), speaker-stratified and text-grouped split.")
+                 f"{'OpenSLR-79 Kannada male' if DATASET == DEFAULT_DATASET else DATASET} data after preparation (16 kHz, silence-trimmed), speaker-stratified and text-grouped split.")
 
 
 def params_table(pc: dict) -> str | None:
@@ -143,7 +143,7 @@ def params_table(pc: dict) -> str | None:
     rows = [[s, f"{d['generator_total'] / 1e6:.2f}", f"{d['hkl_branch'] / 1e6:.2f}", f"{d['prosody_head'] / 1e6:.3f}",
              f"{d['trainable'] / 1e6:.2f}"] for s, d in pc["systems"].items()]
     return write("params", ["System", "Generator (M)", "HKL branch (M)", "Prosody head (M)", "Trainable incl. disc. (M)"], rows,
-                 "Parameter counts measured from the constructed models (36-speaker embedding).")
+                 f"Parameter counts measured from the constructed models ({pc.get('num_speakers', 36)} speaker(s)).")
 
 
 def rtf_table(rtf: dict) -> str | None:
@@ -178,9 +178,9 @@ def main() -> None:
         for s in ("test", "targeted"):
             parts += [objective_table(summary, s), comparison_table(summary, s)]
         parts.append(category_table(summary))
-    parts += [frontend_table(load(EVAL_DIR / "frontend" / "summary.json")), dataset_table(load(REPO / "results" / "dataset_stats.json")),
-              params_table(load(REPO / "results" / "param_counts.json")), rtf_table(load(REPO / "results" / "rtf.json")),
-              mos_table(load(REPO / "results" / "mos" / "summary.json"))]
+    parts += [frontend_table(load(EVAL_DIR / "frontend" / "summary.json")), dataset_table(load(RESULTS_DIR / "dataset_stats.json")),
+              params_table(load(RESULTS_DIR / "param_counts.json")), rtf_table(load(RESULTS_DIR / "rtf.json")),
+              mos_table(load(RESULTS_DIR / "mos" / "summary.json"))]
     parts = [p for p in parts if p]
     head = ["# RESULTS (generated, do not edit)", "", f"Generated {time.strftime('%Y-%m-%d %H:%M:%S')} by src/research/eval/make_tables.py.",
             "Every number in the paper must come from this file (CLAUDE.md §4).", ""]
@@ -188,16 +188,16 @@ def main() -> None:
     (TABLES / "RESULTS.md").write_text("\n".join(head) + "\n\n".join(parts) + "\n", encoding="utf-8")
     print(f"{len(parts)} tables -> {TABLES}")
     if args.final:
-        final = REPO / "results" / "final"
+        final = RESULTS_DIR / "final"
         if final.exists():
-            raise SystemExit("results/final already exists; remove it deliberately before re-freezing")
+            raise SystemExit(f"{final} already exists; remove it deliberately before re-freezing")
         shutil.copytree(TABLES, final / "tables")
-        if (REPO / "results" / "figures").exists():
-            shutil.copytree(REPO / "results" / "figures", final / "figures")
+        if (RESULTS_DIR / "figures").exists():
+            shutil.copytree(RESULTS_DIR / "figures", final / "figures")
         shutil.copytree(EVAL_DIR, final / "eval", ignore=shutil.ignore_patterns("_selftest"))
         for f in ("dataset_stats.json", "param_counts.json", "rtf.json"):
-            if (REPO / "results" / f).exists():
-                shutil.copy(REPO / "results" / f, final / f)
+            if (RESULTS_DIR / f).exists():
+                shutil.copy(RESULTS_DIR / f, final / f)
         shutil.copy(TABLES / "RESULTS.md", final / "RESULTS.md")
         print("frozen into", final)
 

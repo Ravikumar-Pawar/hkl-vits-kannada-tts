@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from research.eval.common import EVAL_DIR, OUTPUTS_DIR, REPO, load_wav, read_table  # noqa: E402
+from research.eval.common import EVAL_DIR, OUTPUTS_DIR, REPO, RESULTS_DIR, RUNS_DIR, SETS, load_wav, read_table  # noqa: E402
 
-FIG = REPO / "results" / "figures"
+FIG = RESULTS_DIR / "figures"
 ORDER = ["GT", "S0", "S0n", "S1", "S2", "S2-alpha0", "A1", "A2", "A3", "A4", "A5", "A6"]
 
 
@@ -92,7 +92,7 @@ def objective_bars(summary):
 
 
 def training_curves():
-    runs = sorted((REPO / "results" / "runs").glob("*/val_log.csv")) if (REPO / "results" / "runs").exists() else []
+    runs = sorted(RUNS_DIR.glob("*/val_log.csv")) if RUNS_DIR.exists() else []
     runs = [r for r in runs if not r.parent.name.startswith(("smoke", "pilot"))]
     if not runs:
         return
@@ -114,7 +114,7 @@ def spectrogram_example(utt_id: str | None = None):
     import librosa
 
     cands = {"GT": None, "S1": OUTPUTS_DIR / "S1_s1" / "test", "S2": OUTPUTS_DIR / "S2_s1" / "test"}
-    rows = read_table(REPO / "manifests" / "test.csv")
+    rows = read_table(SETS["test"])
     row = next((r for r in rows if r["id"] == utt_id), rows[0])
     paths = {"GT": REPO / row["wav_path"]}
     for k in ("S1", "S2"):

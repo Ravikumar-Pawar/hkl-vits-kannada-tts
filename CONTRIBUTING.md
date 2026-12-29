@@ -1,7 +1,7 @@
 # Contributor guide: HKL-VITS Kannada TTS
 
 This is the only project document in the repository. It covers what the project is, what has been done, where
-everything lives, how to run it, and what comes next. Last updated 2026-12-25 (branch `reorg/src-layout`).
+everything lives, how to run it, and what comes next. Last updated 2026-12-28 (branch `ravi-changes`).
 
 ---
 
@@ -49,7 +49,7 @@ hkl-vits-kannada-tts/
 ├── src/                        ALL code
 │   ├── kannada_frontend/       normaliser, numbers, G2P, phoneme inventory (no torch/app deps)
 │   ├── research/
-│   │   ├── data/               download, prepare, split, verify, stats, HF export, transcript fixes
+│   │   ├── data/               build_dataset.py + convert_corpus.py (any corpus); OpenSLR-79 download/prepare/split; verify, stats, HF export
 │   │   ├── configs/            make_configs.py + the generated run configs (*.json)
 │   │   ├── hkl/                modeling_hkl.py, train_hkl.py, synthesize.py, monotonic_align.py, param_counts.py
 │   │   ├── eval/               synth_all, asr_cer, ref_metrics, rtf, frontend_eval, stats, make_tables, make_figures, run_eval
@@ -59,12 +59,12 @@ hkl-vits-kannada-tts/
 │   ├── cnn_model/              old CNN baseline (not used in the paper)
 │   ├── testing/                old evaluation harness (results invalid; kept for reference)
 │   └── legacy/                 retired fake trainer and old model code
-├── tests/                      pytest suite (184 tests)
+├── tests/                      pytest suite (199 tests)
 ├── scripts/                    GPU machine setup, train.sh, run_parallel.sh, run_status.sh
 ├── manifests/                  the fixed train/val/test split + SHA256SUMS (committed, never regenerate)
 ├── results/                    small result JSONs (data checks, stats, param counts); runs/ and eval output are git-ignored
 ├── notebooks/                  hkl_vits_kannada_tts_20261111.ipynb (earlier experiment; never finished, no results)
-├── dataset/                    git-ignored: raw/, openslr79_16k/, hf_openslr79/
+├── dataset/                    git-ignored: raw/, openslr79_16k/, hf_openslr79/, and <name>_16k/, hf_<name>/ per extra dataset
 ├── checkpoints/                git-ignored: mms-tts-kan-train (MMS + converted discriminator)
 ├── third_party/                git-ignored: finetune-hf-vits @ 6f3f51f (cloned by the setup script)
 ├── outputs/, logs/             git-ignored: synthesised audio, app log
@@ -163,6 +163,42 @@ python src/research/data/export_hf.py            # -> dataset/hf_openslr79 (the 
 # make_split.py already ran; do NOT run it again (val/test are frozen; it guards against changes)
 ```
 
+### Using any other corpus
+
+Every corpus goes in through one table: UTF-8 CSV with a header and one row per recording.
+
+```
+speaker,wav_path,text
+ravi,clips/0001.wav,ನಮಸ್ಕಾರ. ಹೇಗಿದ್ದೀರಿ?
+```
+
+`author` and `wave_path` also work as column names. Audio paths are relative to the table (or absolute); any sample rate,
+wav/flac/ogg/mp3. Text containing a comma goes in double quotes. Optional columns: `id`, `split` (train/val/test).
+
+```bash
+# 1. only if the corpus is not in this format yet: writes <folder>/hkl_input.csv
+python src/research/data/convert_corpus.py syspin   path/to/SYSPIN_Kannada_Male   # EVAL sentences become the test set
+python src/research/data/convert_corpus.py openslr  path/to/folder                # .tsv index + wavs
+python src/research/data/convert_corpus.py ljspeech path/to/folder --speaker NAME # metadata.csv (id|text) + wavs/
+python src/research/data/convert_corpus.py paired   path/to/folder --speaker_from_folder   # one .txt per audio file
+
+# 2. check, convert to 16 kHz, split, write manifests, verify, export
+python src/research/data/build_dataset.py --input path/to/hkl_input.csv --name syspin_kn_m --workers 8
+
+# 3. configs, then train and evaluate with HKL_DATASET set
+python src/research/configs/make_configs.py --dataset syspin_kn_m --pilot --max_steps N   # prints steps per epoch
+bash scripts/train.sh src/research/configs/syspin_kn_m/pilot_S2_<date>.json
+HKL_DATASET=syspin_kn_m python src/research/eval/run_eval.py
+```
+
+- **Split:** seed 1234, about 10 % test / 5 % val per speaker, at most 500 / 200 clips, never the same sentence in two sets.
+  Speakers with fewer than 10 clips and transcripts with digits or Latin letters stay in train. A `split` column is respected.
+  Once built, val/test are frozen: a changed table needs a new `--name` (or `--allow_resplit`).
+- **Bad rows** (missing or silent audio, not 0.5–20 s, no Kannada text, unreadable Latin words, too long) are listed with a reason in
+  `dataset/<name>_16k/skipped.csv`. The build stops if they exceed 5 % (`--max_skip_frac`).
+- **`HKL_DATASET`** selects the dataset for the data, evaluation and status scripts. Unset means OpenSLR-79 with its original
+  paths. Other datasets use `manifests/<name>/` (commit it), `results/datasets/<name>/` and `outputs/datasets/<name>/`.
+
 ---
 
 ## 7. Model and training
@@ -183,7 +219,7 @@ h' -> prior projection and duration predictor
   bit-identical to MMS (tested).
 - **Speakers:** all 36, via a new 36 × 256 speaker embedding added to the single-speaker MMS checkpoint.
 - **Training code:** `train_hkl.py`, adapted from finetune-hf-vits. Changes: HKL model class; local dataset
-  (audio decoded with soundfile, text through `kannada_frontend`, phone ids added); deterministic speaker map; two
+  (audio decoded with soundfile, text through `kannada_frontend`, phone ids added); deterministic speaker map (`speaker_map.json`: speaker name → index; synthesis rejects unknown names); two
   optimizer groups (HKL LR × `hkl_lr_multiplier`); validation on the **val** split with fixed noise;
   checkpoints are selected by `val_loss_select` (weighted full-utterance mel + KL + duration, so the text side counts); `best/` + `last/` exports; CSV logs;
   wandb, hub push and uroman removed. MAS uses a numba port (`monotonic_align.py`, output identical to the Cython kernel),
@@ -297,7 +333,7 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
   `sys.path.insert(0, str(Path(__file__).resolve().parents[2]))` (= `src/`). Get data paths from
   `research.data.common` (`REPO_ROOT`, `MANIFEST_DIR`, `RESULTS_DIR`) instead of building your own.
 - Base model licence: MMS is CC BY-NC 4.0, and fine-tuned models inherit it (non-commercial).
-- Run `pytest tests -q -p no:warnings` before every commit (expect 184 passed; `test_metrics.py` skips if the
+- Run `pytest tests -q -p no:warnings` before every commit (expect 199 passed; `test_metrics.py` skips if the
   prepared audio is missing).
 
 ---

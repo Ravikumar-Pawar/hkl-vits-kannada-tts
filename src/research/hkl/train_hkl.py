@@ -376,11 +376,22 @@ def main() -> None:
     # speaker map (HKL: sorted => deterministic across runs)
     speaker_col = data_args.speaker_id_column_name
     speaker_id_dict: dict[int, int] = {}
+    speaker_names: dict[str, int] = {}
     new_num_speakers = 0
     if speaker_col is not None and training_args.do_train:
         uniq = sorted(set(int(s) for s in raw_datasets["train"][speaker_col]))
         speaker_id_dict = {s: i for i, s in enumerate(uniq)}
         new_num_speakers = len(speaker_id_dict)
+        # saved with the run: original speaker name -> embedding index, which is what synthesis looks up
+        name_col = "speaker" if "speaker" in raw_datasets["train"].column_names else speaker_col
+        speaker_names = {str(n): speaker_id_dict[int(s)]
+                         for n, s in zip(raw_datasets["train"][name_col], raw_datasets["train"][speaker_col])}
+        unseen = set(int(s) for s in raw_datasets["eval"][speaker_col]) - set(uniq) if "eval" in raw_datasets else set()
+        if unseen and new_num_speakers > 1:
+            msg = f"{len(unseen)} validation speaker(s) have no training clips: {sorted(unseen)[:10]}"
+            if data_args.max_train_samples is None:
+                raise ValueError(msg)
+            logger.warning("%s (max_train_samples is set; they are validated as speaker 0)", msg)
 
     sampling_rate = feature_extractor.sampling_rate
     hop = feature_extractor.hop_length
@@ -460,7 +471,7 @@ def main() -> None:
         tokenizer.save_pretrained(out_dir)
         model.config.save_pretrained(out_dir)
         phoneme_tokenizer.save(out_dir / "phoneme_tokenizer.json")
-        (out_dir / "speaker_map.json").write_text(json.dumps(speaker_id_dict, indent=1), encoding="utf-8")
+        (out_dir / "speaker_map.json").write_text(json.dumps(speaker_names, indent=1, ensure_ascii=False), encoding="utf-8")
         if config_path:
             shutil.copy(config_path, out_dir / "train_config.json")
         (out_dir / "pip_freeze.txt").write_text(pip_freeze(), encoding="utf-8")
@@ -469,7 +480,7 @@ def main() -> None:
             "mas_backend": MAS_BACKEND, "torch": torch.__version__, "transformers": transformers.__version__,
             "datasets": datasets.__version__, "param_counts": param_counts, "hkl_config": hkl_overrides,
             "n_train": len(vectorized.get("train", [])), "n_eval": len(vectorized.get("eval", [])),
-            "speaker_map": speaker_id_dict, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "speaker_map": speaker_names, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
             "cuda_device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
         }, indent=2), encoding="utf-8")
 

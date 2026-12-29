@@ -35,6 +35,7 @@ from research.data.common import (  # noqa: E402
     SPLIT_SEED,
     is_special_transcript,
     read_csv,
+    require_openslr79,
     sha256_of,
     write_csv,
 )
@@ -71,6 +72,7 @@ def load_fixes(path: Path = FIXES_PATH) -> tuple[dict[str, str], set[str]]:
 
 
 def main() -> None:
+    require_openslr79("make_split.py")
     meta = read_csv(PREPARED_DIR / "metadata.csv")
     if not meta:
         raise SystemExit("metadata.csv is empty; run prepare_openslr79.py first")
