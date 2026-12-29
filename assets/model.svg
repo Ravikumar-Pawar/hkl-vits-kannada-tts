@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" role="img" aria-labelledby="t d" font-family="'Segoe UI','Noto Sans','Noto Sans Kannada','Nirmala UI',Tunga,Arial,sans-serif" fill="#202124">
+<title id="t">How HKL-VITS turns Kannada text into speech</title><desc id="d">Text is normalised, then read by the pretrained MMS text encoder and by the HKL branch. The HKL result is scaled by alpha, added to the MMS result, and VITS produces the audio.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3c4043"/></marker></defs>
+<rect x="1" y="1" width="1118" height="438" rx="12" fill="#ffffff" stroke="#dadce0"/>
+<rect x="316" y="142" width="464" height="246" rx="10" fill="#f4fbf6" stroke="#188038" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="548" y="166" font-size="16" text-anchor="middle" font-weight="700" fill="#0d652d">3. HKL branch (our contribution)</text>
+<rect x="15" y="154.0" width="112" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="71.0" y="185.5" font-size="15" text-anchor="middle" font-weight="700">Text</text>
+<text x="71.0" y="204.5" font-size="14" text-anchor="middle">ಮನೆ 5 ಇದೆ</text>
+<rect x="155" y="144.0" width="130" height="92" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="220.0" y="176.0" font-size="15" text-anchor="middle" font-weight="700">1. Normaliser</text>
+<text x="220.0" y="195.0" font-size="14" text-anchor="middle">numbers to words</text>
+<text x="220.0" y="214.0" font-size="14" text-anchor="middle">ಮನೆ ಐದು ಇದೆ</text>
+<polyline points="127,190 153,190" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="330" y="47.0" width="436" height="66" rx="8" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/>
+<text x="548.0" y="75.5" font-size="15" text-anchor="middle" font-weight="700">2. MMS text encoder</text>
+<text x="548.0" y="94.5" font-size="14" text-anchor="middle">pretrained model, already speaks basic Kannada</text>
+<polyline points="285,190 300,190 300,80 328,80" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="330" y="190.0" width="152" height="64" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="406.0" y="217.5" font-size="15" text-anchor="middle" font-weight="700">Letter reader</text>
+<text x="406.0" y="236.5" font-size="14" text-anchor="middle">Transformer</text>
+<rect x="330" y="286.0" width="152" height="84" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="406.0" y="314.0" font-size="15" text-anchor="middle" font-weight="700">Sound reader</text>
+<text x="406.0" y="333.0" font-size="14" text-anchor="middle">mane aidu ide</text>
+<text x="406.0" y="352.0" font-size="14" text-anchor="middle">G2P + BiLSTM</text>
+<polyline points="285,190 300,190 300,222 328,222" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="285,190 300,190 300,328 328,328" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="512" y="231.0" width="128" height="88" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="576.0" y="261.0" font-size="15" text-anchor="middle" font-weight="700">Cross-attention</text>
+<text x="576.0" y="280.0" font-size="14" text-anchor="middle">matches letters</text>
+<text x="576.0" y="299.0" font-size="14" text-anchor="middle">with sounds</text>
+<polyline points="482,222 497,222 497,260 510,260" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="482,328 497,328 497,290 510,290" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="664" y="231.0" width="102" height="88" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="715.0" y="261.0" font-size="15" text-anchor="middle" font-weight="700">Gate alpha</text>
+<text x="715.0" y="280.0" font-size="14" text-anchor="middle">how much</text>
+<text x="715.0" y="299.0" font-size="14" text-anchor="middle">HKL to use</text>
+<polyline points="640,275 662,275" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<circle cx="826" cy="190" r="27" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/>
+<text x="826" y="187" font-size="14" text-anchor="middle" font-weight="700">4.</text>
+<text x="826" y="203" font-size="14" text-anchor="middle" font-weight="700">Add</text>
+<polyline points="766,80 826,80 826,161" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="766,275 826,275 826,219" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="880" y="144.0" width="130" height="92" rx="8" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/>
+<text x="945.0" y="176.0" font-size="15" text-anchor="middle" font-weight="700">5. VITS</text>
+<text x="945.0" y="195.0" font-size="14" text-anchor="middle">length of each</text>
+<text x="945.0" y="214.0" font-size="14" text-anchor="middle">sound, then audio</text>
+<polyline points="853,190 878,190" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="880" y="296.0" width="130" height="64" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="945.0" y="323.5" font-size="15" text-anchor="middle" font-weight="700">Speaker</text>
+<text x="945.0" y="342.5" font-size="14" text-anchor="middle">whose voice?</text>
+<polyline points="945,296 945,238" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1036" y="154.0" width="70" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="1071.0" y="185.5" font-size="15" text-anchor="middle" font-weight="700">Speech</text>
+<text x="1071.0" y="204.5" font-size="14" text-anchor="middle">16 kHz</text>
+<polyline points="1010,190 1034,190" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="407" width="14" height="14" rx="3" fill="#ceead6" stroke="#188038"/>
+<text x="41" y="418" font-size="13" text-anchor="start">Kannada knowledge we add (HKL)</text>
+<rect x="272.0" y="407" width="14" height="14" rx="3" fill="#d2e3fc" stroke="#1967d2"/>
+<text x="293.0" y="418" font-size="13" text-anchor="start">Pretrained MMS / VITS model</text>
+<rect x="503.3" y="407" width="14" height="14" rx="3" fill="#eceff1" stroke="#607d8b"/>
+<text x="524.3" y="418" font-size="13" text-anchor="start">Input, text preparation, output</text>
+</svg>

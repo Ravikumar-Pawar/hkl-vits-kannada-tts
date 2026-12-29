@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-labelledby="t d" font-family="'Segoe UI','Noto Sans','Noto Sans Kannada','Nirmala UI',Tunga,Arial,sans-serif" fill="#202124">
+<title id="t">From recordings to results</title><desc id="d">Recordings are prepared and split. S1 and S2 are trained on the train set, the best checkpoint is chosen on the validation set, and both are compared on the test set.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3c4043"/></marker></defs>
+<rect x="1" y="1" width="1118" height="338" rx="12" fill="#ffffff" stroke="#dadce0"/>
+<rect x="15" y="129.0" width="130" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="80.0" y="151.0" font-size="15" text-anchor="middle" font-weight="700">Recordings</text>
+<text x="80.0" y="170.0" font-size="14" text-anchor="middle">+ text</text>
+<text x="80.0" y="189.0" font-size="14" text-anchor="middle">2,214 clips</text>
+<rect x="171" y="129.0" width="114" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="228.0" y="151.0" font-size="15" text-anchor="middle" font-weight="700">Prepare</text>
+<text x="228.0" y="170.0" font-size="14" text-anchor="middle">16 kHz, trim,</text>
+<text x="228.0" y="189.0" font-size="14" text-anchor="middle">split</text>
+<polyline points="145,165 169,165" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="326" y="25.0" width="132" height="60" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="392.0" y="50.5" font-size="15" text-anchor="middle" font-weight="700">Validation set</text>
+<text x="392.0" y="69.5" font-size="14" text-anchor="middle">109 clips</text>
+<polyline points="285,165 305,165 305,55 324,55" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="326" y="135.0" width="132" height="60" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="392.0" y="160.5" font-size="15" text-anchor="middle" font-weight="700">Train set</text>
+<text x="392.0" y="179.5" font-size="14" text-anchor="middle">1,886 clips</text>
+<polyline points="285,165 305,165 305,165 324,165" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="326" y="245.0" width="132" height="60" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="392.0" y="270.5" font-size="15" text-anchor="middle" font-weight="700">Test set</text>
+<text x="392.0" y="289.5" font-size="14" text-anchor="middle">219 clips</text>
+<polyline points="285,165 305,165 305,275 324,275" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="504" y="97.0" width="140" height="60" rx="8" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/>
+<text x="574.0" y="122.5" font-size="15" text-anchor="middle" font-weight="700">Train S1</text>
+<text x="574.0" y="141.5" font-size="14" text-anchor="middle">MMS only</text>
+<rect x="504" y="173.0" width="140" height="60" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="574.0" y="198.5" font-size="15" text-anchor="middle" font-weight="700">Train S2</text>
+<text x="574.0" y="217.5" font-size="14" text-anchor="middle">MMS + HKL</text>
+<polyline points="458,165 480,165 480,127 502,127" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="458,165 480,165 480,203 502,203" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="690" y="129.0" width="124" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="752.0" y="151.0" font-size="15" text-anchor="middle" font-weight="700">Choose best</text>
+<text x="752.0" y="170.0" font-size="14" text-anchor="middle">checkpoint of</text>
+<text x="752.0" y="189.0" font-size="14" text-anchor="middle">each run</text>
+<polyline points="644,127 666,127 666,152 688,152" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="644,203 666,203 666,178 688,178" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="458,55 752,55 752,127" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="846" y="129.0" width="114" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="903.0" y="151.0" font-size="15" text-anchor="middle" font-weight="700">Test</text>
+<text x="903.0" y="170.0" font-size="14" text-anchor="middle">S1 and S2 on</text>
+<text x="903.0" y="189.0" font-size="14" text-anchor="middle">unseen text</text>
+<polyline points="814,165 844,165" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="458,275 903,275 903,203" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="990" y="129.0" width="115" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="1047.5" y="151.0" font-size="15" text-anchor="middle" font-weight="700">Result</text>
+<text x="1047.5" y="170.0" font-size="14" text-anchor="middle">does HKL</text>
+<text x="1047.5" y="189.0" font-size="14" text-anchor="middle">help?</text>
+<polyline points="960,165 988,165" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="311" width="14" height="14" rx="3" fill="#d2e3fc" stroke="#1967d2"/>
+<text x="41" y="322" font-size="13" text-anchor="start">Baseline</text>
+<rect x="120.2" y="311" width="14" height="14" rx="3" fill="#ceead6" stroke="#188038"/>
+<text x="141.2" y="322" font-size="13" text-anchor="start">Our method</text>
+<rect x="234.2" y="311" width="14" height="14" rx="3" fill="#eceff1" stroke="#607d8b"/>
+<text x="255.2" y="322" font-size="13" text-anchor="start">Data and evaluation</text>
+</svg>
