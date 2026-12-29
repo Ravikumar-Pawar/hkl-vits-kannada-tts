@@ -1,19 +1,187 @@
 # HKL-VITS: Hybrid Kannada Text-to-Speech
 
-Kannada TTS research code. `facebook/mms-tts-kan` (VITS) is fine-tuned on OpenSLR-79 Kannada (36 speakers),
-with a Kannada linguistic branch (HKL) added: a Kannada normaliser + G2P front-end, plus grapheme/phoneme encoders
-fused into the MMS text encoder through a zero-gated adapter.
+Research code that turns Kannada text into speech. It takes a pretrained speech model (MMS) and adds knowledge of how Kannada
+is written and pronounced. The research question: **does that added knowledge make the speech better than ordinary fine-tuning?**
 
-**Status:** code complete and tested; training runs not done yet, so there is **no trained model or result yet**.
+**Status:** the code is complete and tested. No model has been trained yet, so there are **no results yet**.
 
-**To set up a GPU and train, follow [the steps below](#gpu-setup-and-training-step-by-step).** For project status, repository
-layout, design details, open tasks and rules, see [CONTRIBUTING.md](CONTRIBUTING.md).
+| I want to… | Go to |
+|---|---|
+| Understand the names S0, S1, S2, A1… | [Keywords](#keywords) |
+| Know how the model is built and tested | [Building Model](#building-model) |
+| **Set up a GPU and start training** | [GPU setup and training, step by step](#gpu-setup-and-training-step-by-step) |
+| Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
+| Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
+| Contribute, or read the design details | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+## Keywords
+
+### Systems (the models we compare)
+
+A "system" is one version of the model. All systems speak the same test sentences, so their scores can be compared.
+
+**S = main systems**
+
+| Name | What it is | Trained? | Why we need it |
+|---|---|---|---|
+| **S0** | The public MMS model, unchanged, given the raw text | No | The starting point |
+| **S0n** | S0, but numbers, dates and symbols are first written out as Kannada words | No | Shows what text cleaning alone gives |
+| **S1** | MMS fine-tuned on our recordings, without Kannada knowledge | Yes, 3 times | The baseline to beat |
+| **S2** | S1 + the HKL branch: **our method (HKL-VITS)** | Yes, 3 times | The main comparison is **S2 against S1** |
+
+**A = ablations.** An ablation changes one part of S2, to show whether that part matters.
+
+| Name | What changes compared with S2 | Question it answers |
+|---|---|---|
+| **A1** | No sound (phoneme) input, only letters | Do the sounds help? |
+| **A2** | No prosody loss. Exists only when configs are made with `--prosody` | Does training on pitch and timing help? |
+| **A3** | Letters and sounds are joined simply, without cross-attention | Is cross-attention needed? |
+| **A4** | Similar size, but no Kannada information goes in | Is it the knowledge, or just a bigger model? |
+| **A5** | The trained S2, given raw text (no new training) | How much does text cleaning matter? |
+| **A6** | MMS is frozen; only the HKL branch and the speaker layers learn | Is fine-tuning MMS needed? |
+| **S2-alpha0** | The trained S2 with the HKL branch switched off (no new training) | Does S2 really use the branch? |
+
+**GT** (ground truth) is the real human recording. It shows the best score a system could be expected to reach.
+
+### Reading a run name
+
+`S2_s1_20261112` = system **S2**, seed **1**, config date **2026-11-12**. Note that capital `S` is the system and small `s` is the seed.
+`pilot_S2_20261112` is the short trial run of S2.
+
+### Model
+
+| Term | Meaning |
+|---|---|
+| **TTS** | Text-to-speech |
+| **VITS** | The neural network design used here; it turns text directly into audio |
+| **MMS** | Meta's collection of speech models. We start from its Kannada one, `facebook/mms-tts-kan` |
+| **HKL** | The Kannada linguistic branch we add to MMS |
+| **Hybrid** | A learned model (MMS) combined with written language rules (HKL) |
+| **Front-end** | The rules that prepare the text: normaliser + G2P |
+| **Normaliser** | Writes numbers, dates and symbols as words: `250` → ಇನ್ನೂರ ಐವತ್ತು |
+| **G2P** | Grapheme-to-phoneme: letters → sounds, ಮನೆ → `m a n e` |
+| **Grapheme / phoneme** | A written letter / a spoken sound |
+| **Cross-attention** | The layer that lets each letter look up the sounds that belong to it |
+| **alpha (α)** | The gate that sets how much the HKL branch is used. It starts at 0 (= plain MMS) and is learned |
+| **Backbone** | The original MMS part of the model |
+| **Discriminator** | A helper network used only in training; it tries to tell real audio from generated audio |
+
+### Training
+
+| Term | Meaning |
+|---|---|
+| **Fine-tuning** | Continuing to train an existing model on new data |
+| **Train / validation / test** | Data to learn from / to choose the best checkpoint / for the final scores only |
+| **Seed** | The number that fixes the randomness. Training S1 and S2 with 3 seeds shows whether a difference is real or luck |
+| **Step / batch / epoch** | One update of the model / the clips used in one step / one pass over all training data |
+| **Pilot** | A short 800-step run to find problems and measure the cost |
+| **Config** | The JSON file with all settings of one run, in `src/research/configs/` |
+| **Checkpoint** | A saved model. `best/` = best on validation, `last/` = end of training, `checkpoint-N/` = for resuming |
+| **Mel loss** | How far the generated sound is from the recording |
+| **KL loss** | How well the text side of the model predicts the speech |
+| **Duration loss** | How well the length of each sound is predicted |
+| **fp16** | Faster, half-precision calculation on the GPU |
+| **Manifest** | A CSV that lists the clips of one split, in `manifests/` |
+
+### Scores
+
+| Score | Meaning | Better |
+|---|---|---|
+| **CER / WER** | Character / word error rate: a speech recogniser (ASR) writes down the audio, and we count the mistakes | Lower |
+| **MCD** | Mel-cepstral distortion: difference in sound quality from the real recording, in dB | Lower |
+| **F0 RMSE** | Difference in pitch from the real recording, in cents (100 cents = 1 semitone) | Lower |
+| **RTF** | Real-time factor: time to generate ÷ length of the audio. Below 1 is faster than real time | Lower |
+| **MOS** | Mean opinion score: listeners rate naturalness from 1 to 5 | Higher |
+| **CMOS** | Listeners compare S2 and S1 directly; above 0 means S2 is better | Higher |
+
+The **test set** is 219 held-out recordings. The **targeted set** is a list of hard sentences (numbers, dates and so on), and the **gold sets**
+are correct answers for the front-end. The last two must be checked by a native Kannada speaker before they are scored.
+
+## Building Model
+
+```
+Kannada text ─► normaliser ─┬─► letters ─► MMS text encoder ───────────► (+) ─► VITS ─► audio
+                            │                                             ▲
+                            ├─► letters ─► Transformer ──┐                │ × alpha
+                            └─► G2P sounds ─► BiLSTM ────┴─► cross-attention
+                                              HKL branch
+```
+
+The HKL branch reads the text as letters and as sounds, joins the two, and adds the result to the MMS text encoder. Because `alpha`
+starts at 0, training starts from exactly the MMS model.
+
+| System | Generator size |
+|---|---|
+| S1 | 39.65 M parameters |
+| S2 | 42.37 M parameters (HKL branch: 2.72 M) |
+
+### Dataset Preparation
+
+Corpus: OpenSLR-79 Kannada male, 2,214 recordings, 36 speakers, 4.17 h (3.27 h after trimming silence).
+
+1. Convert audio to 16 kHz mono, trim silence and level the loudness.
+2. Convert text to Unicode NFC. In training, numbers, dates, currency and abbreviations are expanded to spoken Kannada.
+3. Split by speaker with a fixed seed (1234). The split is committed in `manifests/` and is not regenerated.
+
+| Split | Recordings | Speakers | Hours |
+|---|---|---|---|
+| Train | 1,886 | 36 | 2.74 |
+| Validation | 109 | 32 | 0.17 |
+| Test | 219 | 33 | 0.36 |
+
+No identical transcript is shared between splits. Known issue: 27 training transcripts match a validation or test sentence
+once spaces and punctuation are ignored. They must be excluded from training before final results are reported.
 
 ```bash
-# quick check after setup (see CONTRIBUTING.md §5)
-pytest tests -q -p no:warnings
-python run.py          # web demo at http://localhost:8080 (zero-shot MMS + Kannada normaliser until a run exists)
+# OpenSLR-79 (downloaded, prepared and checked; step 3 of the GPU guide already does this)
+python src/research/data/download_openslr79.py
+python src/research/data/prepare_openslr79.py
+python src/research/data/verify_data.py
+python src/research/data/export_hf.py
+
+# any other corpus: a CSV with the columns speaker,wav_path,text
+python src/research/data/build_dataset.py --input my_corpus/metadata.csv --name my_corpus
 ```
+
+`convert_corpus.py` makes that CSV from SYSPIN, OpenSLR, LJSpeech or paired wav/txt folders.
+
+### Training Setup
+
+| Setting | Value |
+|---|---|
+| Steps / batch size | 6,000 / 16 (about 51 epochs; to be confirmed by the pilot) |
+| Optimiser | AdamW, betas 0.8 / 0.99 |
+| Learning rate | 2e-5 for MMS, 1e-4 for the HKL branch |
+| Loss weights | mel 35, KL 1.5, duration 1, generator 1, feature maps 1, discriminator 3 |
+| Precision | fp16 |
+| Seeds | 1, 2, 3 for S1 and S2; 1 for the ablations |
+
+Commands: [steps 3 to 5](#gpu-setup-and-training-step-by-step).
+
+### Validation Setup
+
+- Runs every 250 steps (100 in the pilots) on the 109 validation recordings, with the same random noise each time.
+- The best checkpoint has the lowest `val_loss_select` = 35 × mel + 1.5 × KL + 1 × duration. It is saved in `best/`, the final
+  one in `last/`. The test set is never used to choose a checkpoint.
+- `val_log.csv` records every loss and `alpha`. If `alpha` stays near 0, the model is not using the HKL branch.
+- 10 validation sentences are synthesised for listening.
+
+The test set is scored after training, in [step 6](#step-6-evaluation).
+
+### Final Result
+
+**No results yet: the models have not been trained.** This table will be filled from `results/tables/RESULTS.md`, which the
+evaluation scripts generate.
+
+| System | CER % ↓ | MCD (dB) ↓ | F0 RMSE (cents) ↓ | MOS (1–5) ↑ |
+|---|---|---|---|---|
+| Recorded speech | pending | – | – | pending |
+| S0 (MMS) | pending | – | – | pending |
+| S1 (fine-tuned) | pending | pending | pending | pending |
+| S2 (HKL-VITS) | pending | pending | pending | pending |
+
+↓ lower is better, ↑ higher is better. The scores are explained in [Keywords](#scores). MCD and F0 RMSE do not apply to S0,
+because it speaks with a different voice from the recordings.
 
 ## GPU setup and training, step by step
 
@@ -137,7 +305,7 @@ rsync -av USER@HOST:PATH/hkl-vits-kannada-tts/outputs/ ./outputs/
 
 Check that `results/runs/<run>/best/` arrived, then stop the machine so it no longer costs money.
 
-### Training on your own dataset
+## Training on your own dataset
 
 Do steps 1–3, copy the corpus to the machine, then:
 
@@ -154,7 +322,7 @@ python src/research/eval/run_eval.py                   # step 6, without the sed
 
 Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow at least 100 GB more disk.
 
-### If something goes wrong
+## If something goes wrong
 
 | Problem | What to do |
 |---|---|
@@ -165,90 +333,18 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | `[skip] ... checkpoint not found` in step 6 | The run is missing, or the `sed` line was not run |
 | Disk full | Delete `checkpoint-*` folders of **finished** runs; keep `best/` and `last/` |
 
-## Building Model
+## Project layout
 
-The base is `facebook/mms-tts-kan`, a pretrained VITS model. The HKL branch reads the normalised Kannada text as letters
-(grapheme Transformer) and as sounds (G2P + phoneme BiLSTM), joins the two with cross-attention, and adds the result to
-the MMS text encoder through a gate `alpha`. The gate starts at 0, so training starts from exactly the MMS model.
-
-| Model | What it is | Generator size |
-|---|---|---|
-| S0 | MMS without any training | – |
-| S1 | MMS fine-tuned on our data (the baseline) | 39.65 M |
-| S2 | S1 + HKL branch (2.72 M extra) | 42.37 M |
-
-Ablations A1–A6 switch off or replace parts of S2; see [CONTRIBUTING.md](CONTRIBUTING.md) §7.
-
-### Dataset Preparation
-
-Corpus: OpenSLR-79 Kannada male, 2,214 recordings, 36 speakers, 4.17 h (3.27 h after trimming silence).
-
-1. Convert audio to 16 kHz mono, trim silence and level the loudness.
-2. Convert text to Unicode NFC. In training, numbers, dates, currency and abbreviations are expanded to spoken Kannada.
-3. Split by speaker with a fixed seed (1234). The split is committed in `manifests/` and is not regenerated.
-
-| Split | Recordings | Speakers | Hours |
-|---|---|---|---|
-| Train | 1,886 | 36 | 2.74 |
-| Validation | 109 | 32 | 0.17 |
-| Test | 219 | 33 | 0.36 |
-
-No identical transcript is shared between splits. Known issue: 27 training transcripts match a validation or test sentence
-once spaces and punctuation are ignored. They must be excluded from training before final results are reported.
-
-```bash
-# OpenSLR-79 (downloaded, prepared and checked; step 3 above already does this)
-python src/research/data/download_openslr79.py
-python src/research/data/prepare_openslr79.py
-python src/research/data/verify_data.py
-python src/research/data/export_hf.py
-
-# any other corpus: a CSV with the columns speaker,wav_path,text
-python src/research/data/build_dataset.py --input my_corpus/metadata.csv --name my_corpus
-```
-
-`convert_corpus.py` makes that CSV from SYSPIN, OpenSLR, LJSpeech or paired wav/txt folders.
-
-### Training Setup
-
-| Setting | Value |
+| Folder | Contents |
 |---|---|
-| Steps / batch size | 6,000 / 16 (about 51 epochs; to be confirmed by the pilot) |
-| Optimiser | AdamW, betas 0.8 / 0.99 |
-| Learning rate | 2e-5 for MMS, 1e-4 for the HKL branch |
-| Loss weights | mel 35, KL 1.5, duration 1, generator 1, feature maps 1, discriminator 3 |
-| Precision | fp16 |
-| Seeds | 1, 2, 3 for S1 and S2; 1 for the ablations |
+| `src/kannada_frontend/` | Normaliser and G2P |
+| `src/research/` | `data/`, `configs/`, `hkl/` (model, training, synthesis), `eval/`, `mos/` (listening test), `gold/` |
+| `src/app/` | Web demo |
+| `scripts/` | GPU setup, training and status scripts |
+| `manifests/` | The fixed data split |
+| `tests/` | Automatic tests: `pytest tests -q -p no:warnings` |
+| `results/`, `outputs/` | Created by training and evaluation |
 
-Commands: steps 3 to 5 above.
+## Licences
 
-### Validation Setup
-
-- Runs every 250 steps (100 in the pilots) on the 109 validation recordings, with the same random noise each time.
-- The best checkpoint has the lowest `val_loss_select` = 35 × mel + 1.5 × KL + 1 × duration. It is saved in `best/`, the final
-  one in `last/`. The test set is never used to choose a checkpoint.
-- `val_log.csv` records every loss and `alpha`. If `alpha` stays near 0, the model is not using the HKL branch.
-- 10 validation sentences are synthesised for listening.
-
-The test set is scored after training, in step 6 above.
-
-### Final Result
-
-**No results yet: the models have not been trained.** This table will be filled from `results/tables/RESULTS.md`, which the
-evaluation scripts generate.
-
-| Model | CER % ↓ | MCD (dB) ↓ | F0 RMSE (cents) ↓ | MOS (1–5) ↑ |
-|---|---|---|---|---|
-| Recorded speech | pending | – | – | pending |
-| S0 (MMS) | pending | – | – | pending |
-| S1 (fine-tuned) | pending | pending | pending | pending |
-| S2 (HKL-VITS) | pending | pending | pending | pending |
-
-CER is measured by a speech recogniser on the generated audio. MCD and F0 RMSE compare it with the real recording, so they
-do not apply to S0, which has a different voice. MOS comes from a listening test with native Kannada speakers.
-
-## Layout and licences
-
-Layout: all code in `src/`, tests in `tests/`, GPU scripts in `scripts/`, the fixed data split in `manifests/`.
-
-Licences: OpenSLR-79 data CC BY-SA 4.0; the MMS base model is CC BY-NC 4.0, and fine-tuned models inherit it.
+OpenSLR-79 data: CC BY-SA 4.0. The MMS base model is CC BY-NC 4.0 (non-commercial), and models fine-tuned from it inherit this.
