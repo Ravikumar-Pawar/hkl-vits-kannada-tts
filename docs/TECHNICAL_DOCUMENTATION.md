@@ -1,5 +1,7 @@
 # HKL-VITS: Technical Documentation
 
+**Hybrid Kannada Linguistic VITS**
+
 How the Kannada text-to-speech research system in this repository is designed, implemented, trained and evaluated.
 
 | | |
@@ -42,6 +44,31 @@ infer such rules from examples. HKL-VITS supplies them directly.
 The method is **hybrid**: a learned neural model (MMS) is combined with written pronunciation rules. The contribution is the
 **HKL branch**, which reads the text both as letters and as sounds and adds what it learns to the MMS text encoder through a
 gate that starts closed.
+
+### 1.1 How the project developed
+
+| Period | Stage |
+|---|---|
+| June 2026 | First implementation on the `main` branch: a web app around MMS, a normaliser, a G2P, and the first design of the HKL encoder |
+| July 2026 | CNN baseline and first evaluation scripts |
+| November 2026 | Revised Colab notebook: frozen MMS with the HKL features added at the embedding |
+| December 2026 | Current implementation on the `ravi-changes` branch: rebuilt data, front-end, training and evaluation |
+
+The central idea has not changed since June: a **grapheme Transformer** and a **phoneme BiLSTM**, joined by **cross-attention** and
+added to a pretrained MMS-VITS model. What changed is how it is connected, trained and measured:
+
+| Part | First implementation | Current implementation |
+|---|---|---|
+| HKL output | Computed, but not passed to the speech generator | Added to the text encoder through the gate α |
+| Training input of the HKL encoder | Random numbers | The real letters and phonemes |
+| Training loss | Computed on the features only, without speech | The full VITS losses on recorded speech |
+| MMS | Frozen | Fine-tuned (A6 tests the frozen version) |
+| Speakers | One | 36, with speaker embeddings |
+| Prosody | Separate predictor for pause, duration, pitch and energy | Optional training signal for duration, pitch and energy |
+| Evaluation | No held-out test set | Fixed split, baseline, ablations, several seeds, statistics |
+
+The first implementation therefore defined the architecture, but its audio came from the unchanged MMS model. Scores in the older reports
+(such as MOS 4.45) **do not measure HKL and must not be cited**.
 
 The question is split into comparisons that can each fail:
 
