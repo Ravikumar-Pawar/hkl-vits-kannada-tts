@@ -221,8 +221,10 @@ A "system" is one version of the model. All systems speak the same test sentence
 
 ### Reading a run name
 
-`S2_s1_20261112` = system **S2**, seed **1**, config date **2026-11-12**. Note that capital `S` is the system and small `s` is the seed.
-`pilot_S2_20261112` is the short trial run of S2.
+`S2_s1_20261230_audio` = system **S2**, seed **1**, config date **2026-12-30**, setting **audio**. Capital `S` is the system and small `s` is the seed.
+`pilot_S2_20261230_audio` is the 800-step pilot of S2, and `trial_S2_audio` is its 600-step trial run.
+
+The **setting** says how much of MMS stays unchanged in training. `audio`: its text encoder and audio encoder. `voice`: all of MMS, so only the new layers learn.
 
 ### Model
 
@@ -284,18 +286,22 @@ On a Linux machine with an NVIDIA GPU:
 git clone -b ravi-changes https://github.com/Ravikumar-Pawar/hkl-vits-kannada-tts
 cd hkl-vits-kannada-tts
 bash train_model.sh pilot      # 800 steps, to check everything first
-bash train_model.sh            # full training of S1 and S2, 6,000 steps each
+bash train_model.sh            # trial, then full training of S1 and S2, 6,000 steps each
 ```
 
 [train_model.sh](train_model.sh) installs everything, prepares the data, trains, evaluates and writes `train_results_<mode>.zip`. If it stops, run the same
 command again and it continues from the last checkpoint.
 
+The full training starts with a trial of about half an hour on two GPUs. [scripts/choose_settings.py](scripts/choose_settings.py) then picks the setting with which the
+character error rate on the validation sentences stays within 3 points of plain MMS, for both S1 and S2; `audio` is preferred. If neither setting passes, the script stops
+before the full training. `PROTECT=audio bash train_model.sh` (or `voice`) skips the trial.
+
 | Command | Trains | Evaluates |
 |---|---|---|
 | `bash train_model.sh pilot` | S1 and S2, 800 steps | Recordings, S0n, S1, S2, S2-alpha0 |
-| `bash train_model.sh trial` | 4 runs of 600 steps with different training settings | CER on the validation recordings |
-| `bash train_model.sh` | S1 and S2 with seed 1, 6,000 steps | Recordings, S0n, S1, S2, S2-alpha0 |
-| `bash train_model.sh all` | 10 runs: S1 and S2 with 3 seeds, A1, A3, A4, A6 | Recordings and all systems |
+| `bash train_model.sh trial` | S1 and S2 with the settings `audio` and `voice`, 600 steps each | CER on the validation recordings |
+| `bash train_model.sh` | The trial, then S1 and S2 with seed 1, 6,000 steps | Recordings, S0n, S1, S2, S2-alpha0 |
+| `bash train_model.sh all` | The trial, then 10 runs: S1 and S2 with 3 seeds, A1, A3, A4, A6 | Recordings and all systems |
 
 With several GPUs, each GPU trains one run at a time.
 On a rented machine, start it inside `tmux`, so that it keeps running when you disconnect.
@@ -315,7 +321,7 @@ python scripts/use_model.py "$HOME\Downloads\train_results_main.zip"            
 python run.py
 ```
 
-Open http://localhost:8080. To hear S1 instead, add `--run S1_s1_20261112` to the `use_model.py` command and start the app again.
+Open http://localhost:8080. To hear S1 instead, add `--run S1_s1_20261230_audio` to the `use_model.py` command and start the app again.
 
 ## GPU setup and training, step by step
 
@@ -365,18 +371,20 @@ source .venv/bin/activate                              # in every new terminal
 The script installs Python 3.12 and PyTorch, downloads OpenSLR-79 (840 MB) and the MMS model, prepares and checks the data, and runs
 the tests. If it stops, fix the cause and run it again; finished steps are skipped.
 
-### Step 4. Pilot
+### Step 4. Trial and pilot
 
 ```bash
-bash scripts/train.sh src/research/configs/pilot_S1_20261112.json
-bash scripts/train.sh src/research/configs/pilot_S2_20261112.json
+bash train_model.sh trial                              # ends with: chosen setting: audio (or voice)
+python src/research/configs/make_configs.py --date 20261230 --protect audio --pilot    # write the configs with the chosen setting
+bash scripts/train.sh src/research/configs/pilot_S1_20261230_audio.json
+bash scripts/train.sh src/research/configs/pilot_S2_20261230_audio.json
 ```
 
 In a second terminal:
 
 ```bash
 bash scripts/run_status.sh                             # step, losses, alpha
-tail -f results/runs/pilot_S2_20261112/console.log     # live log, with seconds per step
+tail -f results/runs/pilot_S2_20261230_audio/console.log     # live log, with seconds per step
 tensorboard --logdir results/runs --port 6006          # curves
 ```
 
@@ -392,22 +400,22 @@ Check before you continue:
 
 ### Step 5. Full training
 
-One command runs all 10 configs. With one GPU they run one after another; with several GPUs, one per GPU.
+The run names below use the setting `audio`; write `voice` instead if the trial chose it. One command runs all 10 configs. With one GPU they run one after another; with several GPUs, one per GPU.
 
 ```bash
-nohup bash scripts/run_parallel.sh src/research/configs/S1_s*_20261112.json src/research/configs/S2_s*_20261112.json \
-    src/research/configs/A*_20261112.json > launcher.log 2>&1 &
+nohup bash scripts/run_parallel.sh src/research/configs/S1_s*_20261230_audio.json src/research/configs/S2_s*_20261230_audio.json \
+    src/research/configs/A*_20261230_audio.json > launcher.log 2>&1 &
 bash scripts/run_status.sh
 ```
 
-To spend less, train only the main comparison first: `S1_s1_20261112.json` and `S2_s1_20261112.json`.
+To spend less, train only the main comparison first: `S1_s1_20261230_audio.json` and `S2_s1_20261230_audio.json`.
 
 If the machine stops, run the same command with `RESUME=1`; it continues from the last checkpoint (saved every 1,000 steps)
 with the next batch, and skips runs that are already finished:
 
 ```bash
 RESUME=1 nohup bash scripts/run_parallel.sh <the same configs> > launcher.log 2>&1 &
-RESUME=1 bash scripts/train.sh src/research/configs/S2_s1_20261112.json      # a single run
+RESUME=1 bash scripts/train.sh src/research/configs/S2_s1_20261230_audio.json      # a single run
 ```
 
 Each run is saved in `results/runs/<run>/`: `best/` (use this one), `last/`, `checkpoint-N/`, `train_log.csv`, `val_log.csv`.
@@ -415,7 +423,7 @@ Each run is saved in `results/runs/<run>/`: `best/` (use this one), `last/`, `ch
 ### Step 6. Evaluation
 
 ```bash
-sed -i 's/_DATE"/_20261112"/' src/research/eval/systems.json    # once: tell the evaluation which runs to use
+sed -i 's/_DATE"/_20261230_audio"/' src/research/eval/systems.json    # once: tell the evaluation which runs to use
 python src/research/eval/run_eval.py                            # synthesis, CER, MCD, F0, tables, figures
 cat results/tables/RESULTS.md
 ```
@@ -424,15 +432,15 @@ Runs that do not exist are skipped. The targeted and front-end scores stay empty
 The speed (RTF) is measured separately, once per model and device; `make_tables.py` then adds it to the tables:
 
 ```bash
-python src/research/eval/rtf.py --ckpt results/runs/S2_s1_20261112/best --name S2 --device cuda
+python src/research/eval/rtf.py --ckpt results/runs/S2_s1_20261230_audio/best --name S2 --device cuda
 python src/research/eval/make_tables.py
 ```
 
 Listen to the model:
 
 ```bash
-python src/research/hkl/synthesize.py --ckpt results/runs/S2_s1_20261112/best --text "ನಮಸ್ಕಾರ, ಹೇಗಿದ್ದೀರಿ?" --out_dir outputs/demo
-HKL_CHECKPOINT=results/runs/S2_s1_20261112/best python run.py   # web demo on port 8080
+python src/research/hkl/synthesize.py --ckpt results/runs/S2_s1_20261230_audio/best --text "ನಮಸ್ಕಾರ, ಹೇಗಿದ್ದೀರಿ?" --out_dir outputs/demo
+HKL_CHECKPOINT=results/runs/S2_s1_20261230_audio/best python run.py   # web demo on port 8080
 ```
 
 ### Step 7. Save the results, then stop the machine
@@ -468,7 +476,7 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | Problem | What to do |
 |---|---|
 | `CUDA not available` in step 3 | The driver is older than 570: delete `.venv` and run the setup with `CUDA_TAG=cu126` |
-| `CUDA out of memory` | In `src/research/configs/base.json` set `per_device_train_batch_size` to 8 and `gradient_accumulation_steps` to 2, then run `python src/research/configs/make_configs.py --date 20261112 --pilot`. Use the same setting for every model you compare |
+| `CUDA out of memory` | In `src/research/configs/base.json` set `per_device_train_batch_size` to 8 and `gradient_accumulation_steps` to 2, then run `python src/research/configs/make_configs.py --date 20261230 --protect audio --pilot`. Use the same setting for every model you compare |
 | Loss becomes `nan` | Set `"fp16": false` in `base.json`, regenerate the configs the same way, and restart that run in a clean run folder |
 | A run shows `FAILED` | Read the end of `results/runs/<run>/console.log`, fix it, and restart with `RESUME=1` |
 | `[skip] ... checkpoint not found` in step 6 | The run is missing, or the `sed` line was not run |

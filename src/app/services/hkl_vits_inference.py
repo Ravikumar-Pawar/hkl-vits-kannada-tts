@@ -1,8 +1,8 @@
 """
 HKL-VITS Hybrid Kannada TTS: inference service for the web app.
 
-Uses the same ``research.hkl.synthesize.Synthesizer`` as the evaluation pipeline, so the demo
-plays exactly what the paper measures.
+Uses the same ``research.hkl.synthesize.Synthesizer`` as the evaluation pipeline, with
+pauses added at punctuation marks (``Synthesizer.speak``); the evaluation scores the speech without them.
 
 Which model is served:
   * ``HKL_CHECKPOINT`` env var or ``HKLConfig.checkpoint_path`` pointing to a trained checkpoint
@@ -62,8 +62,8 @@ class HKLVITSInference:
         return cls(synth, config, served)
 
     def synthesize(self, text: str, speaker: str = None):
-        res = self.synth.synthesize(text, speaker=speaker, normalize=self.config.normalize_before_inference,
-                                    seed=utterance_seed(text))
+        res = self.synth.speak(text, speaker=speaker, normalize=self.config.normalize_before_inference,
+                                    seed=utterance_seed(text))  # pauses at . , : ; ? !
         if self.config.verbose:
             logger.info("normalized: %s | %.2fs audio in %.3fs", res.normalized_text, res.seconds, res.latency_s)
         return res.waveform

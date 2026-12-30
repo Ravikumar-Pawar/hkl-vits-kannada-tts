@@ -40,6 +40,7 @@ for p in (SRC, REPO / "third_party" / "finetune-hf-vits"):
         sys.path.insert(0, str(p))
 
 from kannada_frontend import FRONTEND_VERSION, KannadaG2P, KannadaNormalizer, PhonemeTokenizer  # noqa: E402
+from research.hkl import pauses  # noqa: E402
 
 MMS_REVISION = "30e3c5d533e8c559c10bf0d25637fea51b95bd7c"
 
@@ -155,6 +156,33 @@ class Synthesizer:
         latency = time.perf_counter() - t0
         wav = out.waveform[0].float().cpu().numpy()
         return SynthResult(wav, self.sampling_rate, normalized, " ".join(phones), len(wav) / self.sampling_rate, latency, spk_idx)
+
+    def speak(self, text: str, speaker: Optional[str] = None, normalize: bool = True, seed: int = 1234) -> SynthResult:
+        """Like :meth:`synthesize`, for connected text: with a pause at every punctuation mark (see pauses.py)."""
+        normalized = marked = text
+        if normalize:   # ":" and ";" are read exactly like a comma, but stay marked because their pause is longer
+            normalized = self.normalizer.normalize(text)
+            marked = pauses.keep_colons(KannadaNormalizer(keep_punctuation=".,?!:;").normalize(text), normalized)
+        sentences = [s for s in pauses.split_sentences(marked) if self.tokenizer(s)["input_ids"]]
+        if not sentences:
+            raise ValueError(f"text tokenises to nothing: {text!r}")
+        config = self.model.config
+        frames: list[np.ndarray] = []
+
+        def keep_durations(_module, _inputs, log_duration):  # the same rounding as in the model
+            frames.append(torch.ceil(torch.exp(log_duration.float()) / config.speaking_rate).flatten().cpu().numpy())
+
+        hook = self.model.duration_predictor.register_forward_hook(keep_durations)
+        try:
+            results = [self.synthesize(pauses.as_commas(s), speaker, normalize=False, seed=seed + i) for i, s in enumerate(sentences)]
+        finally:
+            hook.remove()
+        vocab, hop = self.tokenizer.get_vocab(), int(np.prod(config.upsample_rates))
+        wavs = [pauses.widen_gaps(r.waveform, r.sampling_rate, pauses.mark_gaps(s, vocab, f, hop))
+                for s, r, f in zip(sentences, results, frames)]
+        wav = pauses.join_sentences(wavs, self.sampling_rate)
+        return SynthResult(wav, self.sampling_rate, normalized, " ".join(r.phones for r in results),
+                           len(wav) / self.sampling_rate, sum(r.latency_s for r in results), results[0].speaker_idx)
 
     def settings(self) -> dict:
         c = self.model.config

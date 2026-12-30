@@ -1,7 +1,7 @@
 """Make a trained model the one that the web app speaks with. It replaces the model that is there now.
 
     python scripts/use_model.py "$HOME/Downloads/train_results_main.zip"    # the zip file from Kaggle
-    python scripts/use_model.py results/runs/S2_s1_20261112                           # or one run folder
+    python scripts/use_model.py results/runs/S2_s1_20261230_audio                     # or one run folder
 
 Of several models, the HKL model that finished training last is used; --run NAME chooses another one.
 Result: model/model.safetensors (the weights) and model/config/ (settings, letters, sounds and speaker names).
@@ -58,7 +58,7 @@ def install(run: Path, model_dir: Path = MODEL_DIR) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", type=Path, help="train_results_*.zip, or a run folder with best/ in it")
-    ap.add_argument("--run", default=None, help="name of the run to use, e.g. S1_s1_20261112")
+    ap.add_argument("--run", default=None, help="name of the run to use, e.g. S1_s1_20261230_audio")
     args = ap.parse_args()
     if not args.source.exists():
         raise SystemExit(f"{args.source} not found")

@@ -64,12 +64,14 @@ All commands run from the repository root. The scripts put `src/` on `sys.path` 
 | `src/kannada_frontend/normalizer.py`, `numbers.py`, `g2p.py`, `phonemes.py` | Kannada text → spoken form → IPA-like phones. Own number engine (the `indic_numtowords` library was wrong on 50 of 120 checked values). |
 | `src/research/hkl/modeling_hkl.py` | `HKLBranch` (the Kannada linguistic encoder), `HKLVitsTextEncoder`, `HKLProsodyHead`, `HKLVitsModelForPreTraining` |
 | `src/research/hkl/train_hkl.py` | training script, adapted from finetune-hf-vits `run_vits_finetuning.py` ([changes](#changes-to-the-upstream-training-code)) |
-| `src/research/hkl/synthesize.py` | the one synthesiser used by evaluation **and** the web app |
+| `src/research/hkl/synthesize.py` | the one synthesiser: `synthesize` for the evaluation, `speak` (with pauses at punctuation) for the web app |
+| `src/research/hkl/pauses.py` | the pauses at `. , : ; ? !` in the web app |
 | `src/research/data/common.py` | all data paths and constants |
 | `src/research/configs/make_configs.py` | generates every run config from `base.json` |
 | `src/research/eval/run_eval.py` | runs the evaluation: synth → ASR-CER → ref metrics → front-end → stats → tables → figures (speed: `rtf.py`) |
 | `src/research/eval/systems.json` | the list of systems to evaluate (fill in real run names after training) |
 | `src/app/services/hkl_vits_inference.py` | app inference (wraps `Synthesizer`) |
+| `scripts/choose_settings.py` | the rule that picks the training setting from the trial runs |
 | `scripts/setup_gpu_machine.sh`, `run_parallel.sh`, `train.sh` | GPU machine workflow |
 | `tests/` | `test_normalizer.py`, `test_g2p.py`, `test_hkl_model.py` (incl. "alpha = 0 gives exactly MMS"), `test_metrics.py` |
 
@@ -163,7 +165,7 @@ so no C compiler is needed.
 Run names have the form `{system}_s{seed}_{yyyymmdd}`. Configs are **generated**, never edited by hand:
 
 ```bash
-python src/research/configs/make_configs.py --pilot      # [--date YYYYMMDD] [--prosody] [--max_steps N]
+python src/research/configs/make_configs.py --protect audio --pilot      # or voice; [--date YYYYMMDD] [--prosody] [--max_steps N]
 ```
 
 ### Small checks
@@ -181,7 +183,7 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
 
 ## 6. Plan
 
-1. **Pilots:** `pilot_S1_20261112.json` and `pilot_S2_20261112.json` (800 steps), in parallel on 2 GPUs. Check that
+1. **Trial and pilots:** `bash train_model.sh trial` chooses how much of MMS stays unchanged. `bash train_model.sh pilot` then trains S1 and S2 for 800 steps, in parallel on 2 GPUs. Check that
    losses fall, alpha moves away from 0, val samples sound right, and note the time per step.
 2. **Fix the settings** from the pilot (steps, batch size, LR, whether to keep the prosody head), regenerate the configs with
    `make_configs.py`, then commit them.

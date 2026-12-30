@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Train HKL-VITS on a GPU machine with one command: install, prepare the data, train, evaluate, pack the results.
 #
-#   bash train_model.sh            # full training of S1 (without HKL) and S2 (with HKL), 6,000 steps each
+#   bash train_model.sh            # trial, then full training of S1 (MMS alone) and S2 (HKL-VITS), 6,000 steps each
 #   bash train_model.sh pilot      # the same two systems for only 800 steps, to check everything first
 #   bash train_model.sh trial      # 4 runs of 600 steps that compare training settings by validation CER
-#   bash train_model.sh all        # the complete research plan: S1 and S2 with 3 seeds, and 4 ablations (10 runs)
+#   bash train_model.sh all        # trial, then the complete research plan: S1 and S2 with 3 seeds, and 4 ablations (10 runs)
+#
+# main and all start with the trial: scripts/choose_settings.py picks how much of MMS stays unchanged, or stops (exit
+# code 3) if speech gets unclear with every setting. PROTECT=audio, voice or none sets it by hand and skips the trial.
 #
 # If it stops for any reason, run the same command again: it continues from the last checkpoint (every 1,000 steps;
 # pilot: every 400) and skips finished runs. With several GPUs it trains one system per GPU, otherwise one after another.
@@ -17,17 +20,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 MODE=${1:-main}
 OUT_DIR=${OUT_DIR:-$PWD}
-DATE=20261112                       # date in the names of the committed configs
+DATE=20261230                       # date in the run names; the chosen setting is added, e.g. S2_s1_20261230_audio
 CONFIGS=src/research/configs
-
-case "$MODE" in
-  pilot) NAMES="pilot_S1_$DATE pilot_S2_$DATE"; S1=pilot_S1_$DATE; S2=pilot_S2_$DATE; ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0" ;;
-  trial) NAMES="trial_S1_audio trial_S2_audio trial_S1_voice trial_S2_voice" ;;
-  main)  NAMES="S1_s1_$DATE S2_s1_$DATE";       S1=S1_s1_$DATE;    S2=S2_s1_$DATE;    ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0" ;;
-  all)   NAMES=$(cd "$CONFIGS" && ls S1_s*_$DATE.json S2_s*_$DATE.json A*_$DATE.json | sed 's/\.json$//' | tr '\n' ' ')
-         S1=S1_s1_$DATE; S2=S2_s1_$DATE; ONLY="" ;;
-  *) echo "usage: bash train_model.sh [pilot|trial|main|all]"; exit 1 ;;
-esac
+TRIAL="trial_S1_audio trial_S2_audio trial_S1_voice trial_S2_voice"
+PROTECT=${PROTECT:-}
+case "$MODE" in pilot|trial|main|all) ;; *) echo "usage: bash train_model.sh [pilot|trial|main|all]"; exit 1 ;; esac
+case "$PROTECT" in ""|audio|voice|none) ;; *) echo "PROTECT must be audio, voice or none"; exit 1 ;; esac
+[ "$MODE" != pilot ] || PROTECT=${PROTECT:-audio}       # the pilot only checks that everything runs
 say() { printf '\n===== [%s] %s\n' "$(date '+%F %T')" "$*"; }
 
 # settings of Colab and Kaggle would interfere with the project's own Python environment
@@ -47,7 +46,9 @@ else
 fi
 source .venv/bin/activate
 
-say "2/4 training: $NAMES"
+# train the runs given as arguments, one per GPU, and check that all of them finished
+train_runs() {
+local NAMES="$*" CONFIG_FILES n log SECONDS_WAITED LAUNCHER
 CONFIG_FILES=(); for n in $NAMES; do CONFIG_FILES+=("$CONFIGS/$n.json"); done
 RESUME=1 setsid bash scripts/run_parallel.sh "${CONFIG_FILES[@]}" > train_launcher.log 2>&1 &
 LAUNCHER=$!
@@ -82,9 +83,13 @@ if failed:
         print(log.read_text(encoding="utf-8", errors="replace").replace("\r", "\n")[-3000:] if log.exists() else "missing; see train_launcher.log")
     sys.exit("\nFAILED: " + ", ".join(failed) + ". Fix the cause and run the same command again.")
 EOF
+}
 
-if [ "$MODE" = trial ]; then        # no test-set evaluation: settings are chosen on the validation sentences only
-  python - "$OUT_DIR/train_results_trial" $NAMES <<'EOF'
+rm -f "results/runs_$MODE.txt"
+if [ "$MODE" = trial ] || [ -z "$PROTECT" ]; then      # settings are chosen on the validation sentences only
+  say "2/4 trial: $TRIAL"
+  train_runs $TRIAL
+  python - "$OUT_DIR/train_results_trial" $TRIAL <<'EOF'
 import csv, pathlib, shutil, sys, tempfile
 target, names = sys.argv[1], sys.argv[2:]
 print("\n===== RESULT: validation CER in % (lower is better) and KL loss; step 0 = before training")
@@ -96,9 +101,31 @@ with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(run, pathlib.Path(tmp, n), ignore=shutil.ignore_patterns("checkpoint-*", "*.safetensors", "runs"))
     print("packed:", shutil.make_archive(target, "zip", tmp))
 EOF
-  say "done"
-  exit 0
+  RC=0; PROTECT=$(python scripts/choose_settings.py) || RC=$?
+  if [ "$RC" = 3 ]; then
+    say "stopped after the trial: with every setting, speech gets less clear. The full training was not started."
+    exit 3
+  fi
+  [ "$RC" = 0 ] || exit "$RC"
+  echo "chosen setting: $PROTECT"
+  if [ "$MODE" = trial ]; then say "done"; exit 0; fi
 fi
+
+if [ "$PROTECT" = none ]; then
+  python "$CONFIGS/make_configs.py" --date "$DATE" --pilot > /dev/null
+else
+  python "$CONFIGS/make_configs.py" --date "$DATE" --protect "$PROTECT" --pilot > /dev/null
+  DATE=${DATE}_$PROTECT
+fi
+S1=S1_s1_$DATE; S2=S2_s1_$DATE; ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0"
+case "$MODE" in
+  pilot) S1=pilot_S1_$DATE; S2=pilot_S2_$DATE; NAMES="$S1 $S2" ;;
+  main)  NAMES="$S1 $S2" ;;
+  all)   NAMES=$(cd "$CONFIGS" && ls S1_s?_$DATE.json S2_s?_$DATE.json A?_s?_$DATE.json | sed 's/\.json$//' | tr '\n' ' '); ONLY="" ;;
+esac
+say "2/4 training: $NAMES"
+train_runs $NAMES
+echo "$S1 $S2" > "results/runs_$MODE.txt"              # read by the Kaggle notebook
 
 # models for speaking (without the discriminator, which only training needs), samples, logs and tables
 pack() {

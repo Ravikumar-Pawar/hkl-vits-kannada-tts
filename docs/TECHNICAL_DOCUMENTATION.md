@@ -405,7 +405,18 @@ The discriminator loss has weight 3. If the prosody head is on, its loss is adde
 | Layerdrop | 0 |
 | Clip length | 0.5 to 20 s |
 
-The linguistic encoder has a higher learning rate because it starts from scratch, while MMS is already trained.
+The linguistic encoder has a higher learning rate because it starts from scratch, while MMS is already trained. The new speaker layers use 2 × 10⁻⁴ for the same reason.
+
+**Protecting MMS.** Training on a small corpus can weaken what MMS already knows about Kannada letters and sounds, and speech then becomes less clear. Parts of MMS are therefore
+kept unchanged. There are two settings, always the same one for S1 and S2:
+
+| Setting | Kept unchanged | Trained |
+|---|---|---|
+| `audio` | Text encoder and posterior (audio) encoder | Flow, duration predictor, decoder, speaker layers; in S2 also the linguistic encoder |
+| `voice` | All of MMS | Speaker layers; in S2 also the linguistic encoder |
+
+A trial of 600 steps per system and setting decides. A setting passes if, for S1 and for S2, the mean validation CER of the last two validations is at most 3 percentage points above the CER before
+training. If both pass, `audio` is used, because it lets the model learn more of the recorded voices. The test set plays no part in this choice.
 
 **Layerdrop [7] is switched off for all systems.** The MMS configuration skips each text-encoder layer with a probability of 10% in every training step.
 Without the skipped layer, the text-based prior no longer matches the recorded speech, and the KL loss can jump. In a small test model with one encoder layer, skipping it raised the KL loss
@@ -415,9 +426,9 @@ from 15 to 346 on the same batch. Batches with a KL loss above 15 are written to
 
 Validation runs every 250 steps on the 109 validation recordings, always with the same random noise. The best checkpoint has the lowest
 
-$$35\,L_{mel}^{full} + 1.5\,L_{KL} + 1.0\,L_{dur}$$
+$$35\,L_{mel}^{full} + 1.5\,L_{KL} + 1.0\,L_{dur} + 20\,\mathrm{CER}$$
 
-where $L_{mel}^{full}$ covers whole utterances instead of random segments. The test set is never used for selection.
+where $L_{mel}^{full}$ covers whole utterances instead of random segments, and CER (0 to 1) is the character error rate of the MMS speech recogniser on the validation sentences spoken by the model. The test set is never used for selection.
 
 **The model to use** is the `best/` checkpoint of an S2 run. Among several S2 seeds, it is the run with the lowest value of the formula above. This choice concerns only speech
 generation: the reported scores are the mean over all seeds.
@@ -455,6 +466,9 @@ Code: [`src/research/hkl/synthesize.py`](../src/research/hkl/synthesize.py), use
   web demo and the targeted set, the first speaker is used.
 - Noise scales are the MMS defaults: 0.667 for the prior and 0.8 for durations.
 - The random seed is derived from the sentence id, so all systems are compared under the same seed for each sentence.
+- **Pauses in the web demo** ([`pauses.py`](../src/research/hkl/pauses.py)). The MMS letters do not include `. , : ; ? !`, so the demo sets these pauses itself. Each sentence
+  is spoken separately, and the sentences are joined with 0.5 s of silence. After `,`, `:` and `;`, the predicted durations locate the gap between the words, and silence
+  is added there until it lasts at least 0.3 s for a comma and 0.45 s for the other two. The evaluation does not add pauses: it scores the speech exactly as the models produce it.
 
 ## 9. Evaluation
 
