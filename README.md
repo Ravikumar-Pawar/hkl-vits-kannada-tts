@@ -1,6 +1,6 @@
-# HKL-VITS: Hybrid Kannada Linguistic VITS
+# HKL-VITS: Gated Grapheme–Phoneme Fusion for Kannada Speech Synthesis
 
-A hybrid Kannada text-to-speech model. It focuses on the hard part of Kannada speech: the relation between how a word is written and how it sounds.
+**HKL-VITS** (Hybrid Kannada Linguistic VITS) is a hybrid Kannada text-to-speech model. It focuses on the hard part of Kannada speech: the relation between how a word is written and how it sounds.
 The research question: **does explicit linguistic knowledge make the speech better than ordinary fine-tuning?**
 
 ## The idea
@@ -212,6 +212,7 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **Normaliser** | Writes numbers, dates and symbols as words: `250` → ಇನ್ನೂರ ಐವತ್ತು |
 | **G2P** | Grapheme-to-phoneme: letters → sounds, ಮನೆ → `m a n e` |
 | **Grapheme / phoneme** | A written letter / a spoken sound |
+| **Gated grapheme–phoneme fusion** | The core of our method: letters and sounds are joined by cross-attention, and a learned gate (alpha) sets how much of the result is used |
 | **Cross-attention** | The layer that lets each letter look up the sounds that belong to it |
 | **alpha (α)** | The gate that sets how much the Kannada linguistic encoder is used. It starts at 0 (= plain MMS) and is learned |
 | **Backbone** | The original MMS part of the model |

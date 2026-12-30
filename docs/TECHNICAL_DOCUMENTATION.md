@@ -1,4 +1,4 @@
-# HKL-VITS: A Hybrid Kannada Linguistic Model for Text-to-Speech
+# HKL-VITS: Gated Grapheme–Phoneme Fusion for Kannada Speech Synthesis
 
 **Research report and technical documentation**
 
