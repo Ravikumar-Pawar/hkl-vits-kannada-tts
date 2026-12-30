@@ -2,6 +2,7 @@
 # One-time setup of the training GPU machine (Linux, e.g. an E2E Networks L40S node).
 #   bash scripts/setup_gpu_machine.sh                 # CUDA 12.8 wheels (L40S, A100, H100, RTX 30/40/50)
 #   CUDA_TAG=cu126 bash scripts/setup_gpu_machine.sh  # if the NVIDIA driver is older than 570
+#   CUDA_TAG=cpu bash scripts/setup_gpu_machine.sh    # no GPU: only for testing the code (Colab), not for real training
 # Needs only git, curl and an NVIDIA driver. Python 3.12 is installed privately with uv
 # (no sudo, independent of the OS Python). Re-running is safe: done steps are skipped.
 set -euo pipefail
@@ -11,7 +12,7 @@ PYTHON_VERSION=${PYTHON_VERSION:-3.12}
 FINETUNE_COMMIT=6f3f51f4d667f5c3eef89484d151ffd39d2c2b89
 
 echo "== 0. machine"
-nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv
+if [ "$CUDA_TAG" = cpu ]; then echo "no GPU (CUDA_TAG=cpu)"; else nvidia-smi --query-gpu=index,name,memory.total,driver_version --format=csv; fi
 echo "CPUs: $(nproc)   free disk: $(df -h . | awk 'NR==2{print $4}')"
 
 echo "== 1. Python ${PYTHON_VERSION} + virtual environment (uv)"
@@ -23,9 +24,9 @@ fi
 source .venv/bin/activate
 uv pip install -q torch==2.11.0 torchaudio==2.11.0 --index-url "https://download.pytorch.org/whl/${CUDA_TAG}"
 uv pip install -q -r requirements-research.txt
-python - <<'EOF'
-import torch; print("torch", torch.__version__, "CUDA", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "")
-assert torch.cuda.is_available(), "CUDA not available: fix the driver / CUDA_TAG before training"
+CUDA_TAG=$CUDA_TAG python - <<'EOF'
+import os, torch; print("torch", torch.__version__, "CUDA", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "")
+assert os.environ["CUDA_TAG"] == "cpu" or torch.cuda.is_available(), "CUDA not available: fix the driver / CUDA_TAG before training"
 EOF
 
 echo "== 2. finetune-hf-vits @ ${FINETUNE_COMMIT:0:7}"

@@ -1,6 +1,8 @@
 """HKL-VITS: Kannada linguistic features injected into a fine-tuned MMS-VITS text encoder.
 
-Built on finetune-hf-vits' ``VitsModelForPreTraining`` (third_party/finetune-hf-vits/utils).
+Built on finetune-hf-vits' ``VitsModelForPreTraining`` (third_party/finetune-hf-vits/utils). Without that code
+(or with PyTorch/transformers too new for it) the same model is built on transformers' own ``VitsModel``: it has the same
+weights and makes the same speech, but cannot be trained.
 Architecture (PLAN.md §P1.4b, decision 2026-11-12 on the ReZero form):
 
     x_ids = MMS tokenizer(normalised text)                   # the ids MMS itself uses
@@ -35,9 +37,18 @@ from typing import Any, Optional
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import transformers
 
-from utils.configuration_vits import VitsConfig
-from utils.modeling_vits_training import VitsModelForPreTraining, VitsTextEncoder, VitsTextEncoderOutput
+try:
+    if int(transformers.__version__.split(".")[0]) >= 5:
+        raise ImportError("the training code needs transformers 4")
+    from utils.configuration_vits import VitsConfig
+    from utils.modeling_vits_training import VitsModelForPreTraining, VitsTextEncoder, VitsTextEncoderOutput
+    CAN_TRAIN = True
+except (ImportError, AttributeError):  # speaking only: no third_party/ code, or packages too new for it
+    from transformers import VitsConfig, VitsModel as VitsModelForPreTraining
+    from transformers.models.vits.modeling_vits import VitsTextEncoder, VitsTextEncoderOutput
+    CAN_TRAIN = False
 
 HKL_DEFAULTS: dict[str, Any] = dict(
     hkl_enabled=True,

@@ -19,7 +19,7 @@ class HKLConfig:
 
     project_root: str = field(default_factory=lambda: os.getcwd())
 
-    checkpoint_path: str = ""  # trained run dir, e.g. results/runs/S2_s1_<date>/best (or env HKL_CHECKPOINT)
+    checkpoint_path: str = ""  # empty: use the model in the model/ folder (env HKL_CHECKPOINT overrides both)
 
     output_dir: str = "outputs"
 

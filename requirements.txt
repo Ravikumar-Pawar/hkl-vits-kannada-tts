@@ -1,11 +1,9 @@
+# Web app only (run.py): works with current Python, PyTorch and transformers, also with a trained model.
+# For training use requirements-research.txt.
+torch
+transformers
+numpy
+soundfile
 fastapi
 uvicorn
-torch
-torchaudio
-transformers
-soundfile
-numpy
-scipy
-pydantic
-python-dotenv
-indic-numtowords
+jinja2

@@ -10,12 +10,13 @@ How the Kannada text-to-speech research system in this repository is designed, i
 | Base model | `facebook/mms-tts-kan` (MMS, VITS architecture) |
 | Corpus | OpenSLR-79 Kannada, male speakers |
 | Front-end version | 2.0.1 |
-| Last updated | 2026-12-29 |
+| Last updated | 2026-12-30 |
 
 **Status.** The implementation is complete. Short test runs (up to 50 steps) have been done on a Tesla T4 to check the
 pipeline. **No full training has been done, so this document reports no research results.**
 
-This document explains *how it works and why*. To install and run it, see the [README](../README.md). For repository rules and open
+This document explains *how it works and why*. The full mathematics, the efficiency
+and a comparison with other Kannada models are in [HKL-VITS explained](MODEL_EXPLAINED.md). To install and run it, see the [README](../README.md). For repository rules and open
 tasks, see [CONTRIBUTING](../CONTRIBUTING.md).
 
 ## Contents
@@ -305,7 +306,8 @@ The branch has a higher learning rate because it starts from scratch, while MMS 
 
 **Layerdrop.** The MMS configuration skips each text-encoder layer with a probability of 10% in every training step. The first test runs showed
 sudden KL jumps from about 4 to 30–35. In a small test model with one encoder layer, skipping it raised the KL loss from 15 to 346 on the same batch. Layerdrop is therefore off
-for all systems. That this is the cause in the full model is **likely but not yet confirmed**. Batches with a KL loss above 15 are written to `kl_outliers.csv`.
+for all systems. Since then, two test runs on Colab and Kaggle
+had no such jump (highest KL loss 8.5). They were only 40 to 50 steps long, so longer runs must confirm it. Batches with a KL loss above 15 are written to `kl_outliers.csv`.
 
 ### 6.4 Validation and checkpoint selection
 
@@ -339,6 +341,8 @@ where $L_{mel}^{full}$ covers whole utterances instead of random segments. The t
 
 Code: [`src/research/hkl/synthesize.py`](../src/research/hkl/synthesize.py), used by both the evaluation and the web demo.
 
+- Speaking does not need the training code: without it, the same weights run on the VITS model of the `transformers` library. For S1 and S2 the audio was identical
+  to that of the training code.
 - Text goes through the same normaliser, tokenizer and G2P as in training.
 - Speakers are selected by name. An unknown name causes an error, because a wrong voice would silently spoil the scores.
 - Noise scales are the MMS defaults: 0.667 for the prior and 0.8 for durations.
@@ -414,9 +418,9 @@ Code: [`src/research/mos/`](../src/research/mos/).
 **What the automatic tests cover:** normaliser and G2P rules, α = 0 giving the MMS output, alignment, metrics, the split, dataset building,
 and a resumed run giving the same model as an uninterrupted one.
 
-**Verified so far on a Tesla T4** (commit `e2adaed`): all 200 tests of that version passed, and S1 and S2 training, resuming, synthesis and evaluation ran to the end. S2
-training took about 2.1 s per step and at most 7.7 GB of GPU memory. The later changes (exact resuming, the 27 removed recordings, layerdrop 0) and
-their 5 new tests still have to be confirmed by a new run.
+**Verified on Tesla T4 GPUs, on Colab and on Kaggle** (commit `682bcd4`): all 205 tests passed, and S1 and S2 training, exact resuming, synthesis and evaluation ran
+to the end. S2 training took 2.0 s per step on Colab and 1.55 s on Kaggle, with at most 7.7 GB of GPU memory. The trained S2 model also runs in the web app on a
+Windows laptop without a GPU.
 
 The scores of those 40 to 50 step runs are deliberately not reported here. They show that the pipeline works and say nothing about the
 quality of S1 or S2.

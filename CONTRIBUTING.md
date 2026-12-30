@@ -69,10 +69,12 @@ hkl-vits-kannada-tts/
 ├── dataset/                    git-ignored: raw/, openslr79_16k/, hf_openslr79/, and <name>_16k/, hf_<name>/ per extra dataset
 ├── checkpoints/                git-ignored: mms-tts-kan-train (MMS + converted discriminator)
 ├── third_party/                git-ignored: finetune-hf-vits @ 6f3f51f (cloned by the setup script)
+├── model/                      put a trained run folder here for the web app (contents git-ignored)
 ├── outputs/, logs/             git-ignored: synthesised audio, app log
 ├── run.py                      starts the web app
+├── train_model.sh              starts everything on a GPU machine: setup, training, evaluation, packing
 ├── requirements-research.txt   pinned environment (use this one)
-└── requirements.txt            old minimal app requirements
+└── requirements.txt            web app only, current versions
 ```
 
 **Not in git (you must create them):** `dataset/`, `checkpoints/`, `third_party/`, `.venv/`, `results/runs/`,
@@ -265,7 +267,7 @@ bash scripts/run_status.sh                                               # progr
 ```bash
 python src/research/hkl/synthesize.py --ckpt results/runs/<run>/best --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo
 python src/research/hkl/synthesize.py --mms facebook/mms-tts-kan --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo
-HKL_CHECKPOINT=results/runs/<run>/best python run.py      # http://localhost:8080 ; without it: zero-shot MMS + normaliser
+HKL_CHECKPOINT=results/runs/<run>/best python run.py      # http://localhost:8080 ; without it: the newest HKL model in model/, else zero-shot MMS + normaliser
 ```
 API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/model-summary`.
 

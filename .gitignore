@@ -126,6 +126,10 @@ Thumbs.db
 dataset/*
 checkpoints/*/
 results/runs/
+results/systems_*.json
+# trained model for the web app: put it here, never pushed
+/model/*
+!/model/.gitkeep
 results/datasets/*/runs/
 results/eval/_selftest/
 outputs/*

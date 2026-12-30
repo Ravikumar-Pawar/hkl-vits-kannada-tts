@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -25,6 +26,8 @@ RUNS_DIR = RESULTS_DIR / "runs"
 OUTPUTS_DIR = PATHS.outputs
 # other datasets: make_configs.py --dataset <name> writes the systems list next to the configs
 SYSTEMS_FILE = Path(__file__).resolve().parent / "systems.json" if DATASET == DEFAULT_DATASET else PATHS.configs / "systems.json"
+if os.environ.get("HKL_SYSTEMS"):  # train_model.sh: the same list with the real run names
+    SYSTEMS_FILE = Path(os.environ["HKL_SYSTEMS"])
 SETS = {
     "test": PATHS.manifests / "test.csv",
     "targeted": SRC / "research" / "gold" / "targeted_testset.tsv",
