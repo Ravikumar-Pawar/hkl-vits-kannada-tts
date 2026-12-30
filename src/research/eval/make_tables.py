@@ -145,7 +145,7 @@ def params_table(pc: dict) -> str | None:
         return None
     rows = [[s, f"{d['generator_total'] / 1e6:.2f}", f"{d['hkl_branch'] / 1e6:.2f}", f"{d['prosody_head'] / 1e6:.3f}",
              f"{d['trainable'] / 1e6:.2f}"] for s, d in pc["systems"].items()]
-    return write("params", ["System", "Generator (M)", "HKL branch (M)", "Prosody head (M)", "Trainable incl. disc. (M)"], rows,
+    return write("params", ["System", "Generator (M)", "Kannada linguistic encoder (M)", "Prosody head (M)", "Trainable incl. disc. (M)"], rows,
                  f"Parameter counts measured from the constructed models ({pc.get('num_speakers', 36)} speaker(s)).")
 
 

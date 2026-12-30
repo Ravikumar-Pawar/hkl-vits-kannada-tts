@@ -10,10 +10,11 @@ is written and pronounced. The research question: **does that added knowledge ma
 
 - **The problem.** Kannada letters do not always show their sound. The dot `ಂ` is `m` in ಕಂಬ, `n` in ಅಂದ and `ŋ` in ಬೆಂಗಳೂರು. MMS reads only the
   letters and was never told such rules.
-- **Our addition.** The **HKL branch** gives the model the sounds as well, produced by written Kannada rules. It learns which sounds belong to which letter.
-- **Why "hybrid".** Written language rules and a learned neural network work together.
-- **Safe start.** The branch is connected through a gate, `alpha`, that starts at 0. Training therefore begins from the working MMS model.
-- **Fair test.** We train the same model without HKL (**S1**) and with HKL (**S2**), and compare them.
+- **Our model.** **HKL (Hybrid Kannada Linguistic)** is the complete system. It is hybrid because written Kannada rules and learned neural networks work together:
+  **Kannada rules + Kannada linguistic encoder + MMS-VITS**.
+- **What is new in it.** The **Kannada linguistic encoder** gives the model the sounds as well as the letters. It learns which sounds belong to which letter.
+- **Safe start.** The encoder is connected through a gate, `alpha`, that starts at 0. Training therefore begins from the working MMS model.
+- **Fair test.** We fine-tune MMS alone (**S1**) and train the HKL model (**S2**) on the same recordings, and compare them.
 
 ### Documents, in reading order
 
@@ -22,6 +23,7 @@ is written and pronounced. The research question: **does that added knowledge ma
 | 1 | [Concepts](docs/CONCEPTS.md) | The theory from the beginning, without formulas | Nothing |
 | 2 | [HKL-VITS explained](docs/MODEL_EXPLAINED.md) | The mathematics, the cost, and other Kannada models | Concepts, basic linear algebra |
 | 3 | [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) | How data, training and evaluation are implemented, and why | Concepts |
+| 4 | [Contributor guide](docs/CONTRIBUTING.md) | How to work on the code: layout, setup, rules and open tasks | Technical documentation |
 
 ## Find your way
 
@@ -35,7 +37,7 @@ is written and pronounced. The research question: **does that added knowledge ma
 | Listen to a trained model on your computer | [Web app](#use-the-trained-model-in-the-web-app) |
 | Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
 | Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
-| Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Work on the code | [Contributor guide](docs/CONTRIBUTING.md) |
 
 ## Keywords
 
@@ -50,7 +52,7 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **S0** | The public MMS model, unchanged, given the raw text | No | The starting point |
 | **S0n** | S0, but numbers, dates and symbols are first written out as Kannada words | No | Shows what text cleaning alone gives |
 | **S1** | MMS fine-tuned on our recordings, without Kannada knowledge | Yes, 3 times | The baseline to beat |
-| **S2** | S1 + the HKL branch: **our method (HKL-VITS)** | Yes, 3 times | The main comparison is **S2 against S1** |
+| **S2** | **The HKL model (HKL-VITS), our method**: S1 + the Kannada linguistic encoder | Yes, 3 times | The main comparison is **S2 against S1** |
 
 **A = ablations.** An ablation changes one part of S2, to show whether that part matters.
 
@@ -61,8 +63,8 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **A3** | Letters and sounds are joined simply, without cross-attention | Is cross-attention needed? |
 | **A4** | Similar size, but no Kannada information goes in | Is it the knowledge, or just a bigger model? |
 | **A5** | The trained S2, given raw text (no new training) | How much does text cleaning matter? |
-| **A6** | MMS is frozen; only the HKL branch and the speaker layers learn | Is fine-tuning MMS needed? |
-| **S2-alpha0** | The trained S2 with the HKL branch switched off (no new training) | Does S2 really use the branch? |
+| **A6** | MMS is frozen; only the Kannada linguistic encoder and the speaker layers learn | Is fine-tuning MMS needed? |
+| **S2-alpha0** | The trained S2 with the Kannada linguistic encoder switched off (no new training) | Does S2 really use the encoder? |
 
 **GT** (ground truth) is the real human recording. It shows the best score a system could be expected to reach.
 
@@ -78,14 +80,15 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **TTS** | Text-to-speech |
 | **VITS** | The neural network design used here; it turns text directly into audio |
 | **MMS** | Meta's collection of speech models. We start from its Kannada one, `facebook/mms-tts-kan` |
-| **HKL** | Hybrid Kannada Linguistic: the branch with Kannada knowledge that we add to MMS |
-| **Hybrid** | A learned model (MMS) combined with written language rules (HKL) |
+| **HKL model (HKL-VITS)** | Hybrid Kannada Linguistic: our complete model = Kannada rules + Kannada linguistic encoder + MMS-VITS |
+| **Hybrid** | Written language rules and learned neural networks in one model |
+| **Kannada linguistic encoder** | The part we add to MMS. It reads the text as letters and as sounds |
 | **Front-end** | The rules that prepare the text: normaliser + G2P |
 | **Normaliser** | Writes numbers, dates and symbols as words: `250` → ಇನ್ನೂರ ಐವತ್ತು |
 | **G2P** | Grapheme-to-phoneme: letters → sounds, ಮನೆ → `m a n e` |
 | **Grapheme / phoneme** | A written letter / a spoken sound |
 | **Cross-attention** | The layer that lets each letter look up the sounds that belong to it |
-| **alpha (α)** | The gate that sets how much the HKL branch is used. It starts at 0 (= plain MMS) and is learned |
+| **alpha (α)** | The gate that sets how much the Kannada linguistic encoder is used. It starts at 0 (= plain MMS) and is learned |
 | **Backbone** | The original MMS part of the model |
 | **Discriminator** | A helper network used only in training; it tries to tell real audio from generated audio |
 
@@ -126,26 +129,26 @@ are correct answers for the front-end. The last two must be checked by a native 
 
 Follow the arrows from left to right. The example is the real output of this code for `ಮನೆ 5 ಇದೆ`.
 
-![Kannada text is normalised, read by the MMS text encoder and the HKL branch, added together, and turned into speech by VITS](assets/model.svg)
+![Kannada text is normalised, read by the MMS text encoder and the Kannada linguistic encoder, added together, and turned into speech by VITS](assets/model.svg)
 
-**Blue** = the pretrained MMS model. **Green** = the Kannada knowledge we add. **Grey** = input, text
+The dashed blue frame is the complete **HKL model**. **Blue** = the pretrained MMS model. **Green** = the Kannada linguistic encoder we add. **Grey** = input, text
 preparation and output (the same for every trained system).
 
 | Step | In simple words |
 |---|---|
 | 1. Normaliser | Text has symbols that cannot be read letter by letter, so `5` becomes ಐದು |
 | 2. MMS text encoder | The pretrained model turns the letters into numbers that describe the speech |
-| 3. HKL branch | Reads the same text twice, as **letters** and as **sounds**, and works out which sounds belong to which letter |
-| 4. Add | The HKL result × `alpha` is added to the MMS result. At the start `alpha` = 0, so the model is exactly MMS |
+| 3. Kannada linguistic encoder | Reads the same text twice, as **letters** and as **sounds**, and works out which sounds belong to which letter |
+| 4. Add | Its result × `alpha` is added to the MMS result. At the start `alpha` = 0, so the model is exactly MMS |
 | 5. VITS | Decides how long to hold each sound (duration predictor), then produces the audio in the chosen speaker's voice (flow + decoder) |
 
-**Remove the HKL branch and you have S1; keep it and you have S2.** That is the comparison this project makes.
+**Remove the Kannada linguistic encoder and you have S1; keep it and you have S2.** That is the comparison this project makes.
 
-### Inside the HKL branch
+### Inside the Kannada linguistic encoder
 
-![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](assets/hkl_branch.svg)
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](assets/linguistic_encoder.svg)
 
-Each part is explained in [Concepts, section 4](docs/CONCEPTS.md#4-the-idea-the-hkl-branch).
+Each part is explained in [Concepts, section 4](docs/CONCEPTS.md#4-the-idea-the-kannada-linguistic-encoder).
 
 ### From recordings to results
 
@@ -156,7 +159,7 @@ Each part is explained in [Concepts, section 4](docs/CONCEPTS.md#4-the-idea-the-
 | System | Generator size |
 |---|---|
 | S1 | 39.65 M parameters |
-| S2 | 42.37 M parameters (HKL branch: 2.72 M) |
+| S2 | 42.37 M parameters (Kannada linguistic encoder: 2.72 M) |
 
 ### Dataset Preparation
 
@@ -194,7 +197,7 @@ python src/research/data/build_dataset.py --input my_corpus/metadata.csv --name 
 |---|---|
 | Steps / batch size | 6,000 / 16 (about 51 epochs; to be confirmed by the pilot) |
 | Optimiser | AdamW, betas 0.8 / 0.99 |
-| Learning rate | 2e-5 for MMS, 1e-4 for the HKL branch |
+| Learning rate | 2e-5 for MMS, 1e-4 for the Kannada linguistic encoder |
 | Loss weights | mel 35, KL 1.5, duration 1, generator 1, feature maps 1, discriminator 3 |
 | Precision | fp16 |
 | Seeds | 1, 2, 3 for S1 and S2; 1 for the ablations |
@@ -206,7 +209,7 @@ Commands: [steps 3 to 5](#gpu-setup-and-training-step-by-step).
 - Runs every 250 steps (100 in the pilots) on the 109 validation recordings, with the same random noise each time.
 - The best checkpoint has the lowest `val_loss_select` = 35 × mel + 1.5 × KL + 1 × duration. It is saved in `best/`, the final
   one in `last/`. The test set is never used to choose a checkpoint.
-- `val_log.csv` records every loss and `alpha`. If `alpha` stays near 0, the model is not using the HKL branch.
+- `val_log.csv` records every loss and `alpha`. If `alpha` stays near 0, the model is not using the Kannada linguistic encoder.
 - 10 validation sentences are synthesised for listening.
 
 The test set is scored after training, in [step 6](#step-6-evaluation).
@@ -413,7 +416,7 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | `src/kannada_frontend/` | Normaliser and G2P |
 | `src/research/` | `data/`, `configs/`, `hkl/` (model, training, synthesis), `eval/`, `mos/` (listening test), `gold/` |
 | `src/app/` | Web demo |
-| `docs/` | Concepts, mathematics and technical documentation |
+| `docs/` | All documents except this README: concepts, mathematics, technical documentation, contributor guide |
 | `scripts/` | GPU setup, training and status scripts |
 | `manifests/` | The fixed data split |
 | `tests/` | Automatic tests: `pytest tests -q -p no:warnings` |

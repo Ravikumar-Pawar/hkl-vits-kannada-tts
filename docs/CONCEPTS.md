@@ -5,7 +5,7 @@ This document explains the ideas behind HKL-VITS without formulas. You do not ne
 1. [The project in five sentences](#1-the-project-in-five-sentences)
 2. [The problem: Kannada letters and sounds](#2-the-problem-kannada-letters-and-sounds)
 3. [The starting point: how MMS speaks](#3-the-starting-point-how-mms-speaks)
-4. [The idea: the HKL branch](#4-the-idea-the-hkl-branch)
+4. [The idea: the Kannada linguistic encoder](#4-the-idea-the-kannada-linguistic-encoder)
 5. [How the model learns](#5-how-the-model-learns)
 6. [How we test the idea](#6-how-we-test-the-idea)
 7. [Common misunderstandings](#7-common-misunderstandings)
@@ -16,9 +16,9 @@ This document explains the ideas behind HKL-VITS without formulas. You do not ne
 
 1. MMS is a public model that already speaks Kannada, but it reads only the **letters**.
 2. Some Kannada letters change their sound with their neighbours, and MMS was never told these rules.
-3. We write the rules down and give the model the **sounds** as well, through a small added network: the **HKL branch**.
-4. HKL means **Hybrid Kannada Linguistic**. *Hybrid* means that written language rules and a learned neural network work together.
-5. We train the model once with HKL and once without it, and measure whether HKL makes the speech better.
+3. Our model, **HKL (Hybrid Kannada Linguistic)**, gets the **sounds** as well: we write the rules down, and an added **Kannada linguistic encoder** learns to use them.
+4. HKL is *hybrid* because written language rules and learned neural networks work together in one model.
+5. We train the HKL model, and MMS alone, on the same recordings, and measure whether HKL speaks better.
 
 **The answer is not known yet**, because the full training has not been done.
 
@@ -67,15 +67,25 @@ All sounds in this document are real outputs of the project's rules.
 | 4 | What does the sound wave look like? | Decoder |
 
 A network can only calculate with numbers. The text encoder therefore gives each letter a list of 192 numbers that describe it *in its
-context*. These lists are called **hidden states**. Everything after the encoder depends on them, so this is where HKL adds its knowledge.
+context*. These lists are called **hidden states**. Everything after the encoder depends on them, so this is where the HKL model adds its Kannada knowledge.
 
 Before the text reaches the network, the **normaliser** writes numbers and symbols as words: `5` becomes ಐದು.
 
-## 4. The idea: the HKL branch
+## 4. The idea: the Kannada linguistic encoder
 
-![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/hkl_branch.svg)
+The **HKL model** is the complete system, from text to speech:
 
-The branch works beside the MMS text encoder and reads the same text in two ways. Take the word ಬೆಂಗಳೂರು:
+| Part of the HKL model | Kind | Origin |
+|---|---|---|
+| Normaliser and G2P | Written rules | Built for Kannada in this project |
+| **Kannada linguistic encoder** | Neural network | **New in this project**, trained from scratch |
+| MMS-VITS | Neural network | Pretrained by Meta, fine-tuned here |
+
+This section explains the new part, the Kannada linguistic encoder.
+
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/linguistic_encoder.svg)
+
+The encoder works beside the MMS text encoder and reads the same text in two ways. Take the word ಬೆಂಗಳೂರು:
 
 ### 4.1 Rules produce the sounds
 
@@ -104,21 +114,21 @@ Nobody gives the model this table. It has to learn the matching in training. Whe
 
 The **adapter** converts the result to 192 numbers, the size MMS uses. Then it is multiplied by one learned number, the gate **alpha (α)**, and added:
 
-> **new hidden state = MMS hidden state + α × HKL result**
+> **new hidden state = MMS hidden state + α × linguistic result**
 
-Think of α as a volume knob for the HKL branch:
+Think of α as a volume knob for the Kannada linguistic encoder:
 
-- **At the start, α = 0.** The branch is silent and the text encoder works exactly as in MMS. An untrained branch cannot damage it.
+- **At the start, α = 0.** The new encoder is silent and the text encoder works exactly as in MMS. An untrained part cannot damage it.
 - **In training, α can move away from 0**, up or down, if that makes the model fit the recordings better.
-- **After training, we can set α back to 0** and hear what the trained model does without the branch.
+- **After training, we can set α back to 0** and hear what the trained model does without the new encoder.
 
-Only the size of the HKL addition matters. A negative α is not worse than a positive one.
+Only the size of the addition matters. A negative α is not worse than a positive one.
 
 ## 5. How the model learns
 
 ### Fine-tuning
 
-We do not start from nothing. **Fine-tuning** continues the training of MMS on our recordings, in small steps. The HKL branch is new, so it
+We do not start from nothing. **Fine-tuning** continues the training of MMS on our recordings, in small steps. The Kannada linguistic encoder is new, so it
 learns with larger steps.
 
 ### Losses: measuring the mistakes
@@ -132,23 +142,23 @@ A **loss** is a number that says how wrong the model is. Training changes the mo
 | **Duration** | Are the lengths of the sounds right? |
 | **Discriminator losses** | Can a second network tell our sound from a real recording? |
 
-### Only the KL loss teaches HKL
+### Only the KL loss teaches the linguistic encoder
 
 During training, the decoder practises on information taken from the *recording*, not from the text. The mel and discriminator losses
 therefore improve the voice, but never reach the text side. The duration loss is cut off from it by design.
 
-Only the **KL loss** connects text and recording, so only this loss teaches HKL. To see whether HKL is helping, look first at the
+Only the **KL loss** connects text and recording, so only this loss teaches the linguistic encoder. To see whether it is helping, look first at the
 validation KL loss, not at the mel loss.
 
 ## 6. How we test the idea
 
-If we only trained HKL-VITS and it sounded good, we would not know why. Perhaps the fine-tuning alone did it. So we compare systems that differ in one thing:
+If we only trained the HKL model and it sounded good, we would not know why. Perhaps the fine-tuning alone did it. So we compare systems that differ in one thing:
 
 | Comparison | Question |
 |---|---|
-| **S2** (with HKL) against **S1** (without) | Does HKL help? **This is the main question** |
+| **S2** (the HKL model) against **S1** (MMS alone, fine-tuned) | Does the HKL model speak better? **This is the main question** |
 | **S2** against **A4** (similar size, no Kannada information) | Is it the knowledge, or only a bigger model? |
-| **S2** against **S2-alpha0** (branch switched off) | Does the trained model really use the branch? |
+| **S2** against **S2-alpha0** (linguistic encoder switched off) | Does the trained model really use the encoder? |
 
 S1 and S2 get the same recordings, the same text cleaning, the same settings and the same order of clips.
 
@@ -161,10 +171,11 @@ The other systems and all scores are explained in the [README keywords](../READM
 
 | It is easy to think… | In fact… |
 |---|---|
-| HKL is a complete speech model | It is a small branch of 2.72 M parameters added to MMS. MMS and VITS make the sound |
-| HKL-VITS learned Kannada from our data | MMS already spoke Kannada. We adapt it and add knowledge |
-| HKL is what makes numbers readable | The normaliser does that, and S1 has it too. HKL adds the *sounds* and the matching |
-| If α moves away from 0, HKL works | It shows that the branch is active. Only the comparison with S1 shows whether it helps |
+| HKL is only the added part | HKL is the complete hybrid model of 42.37 M parameters. The Kannada linguistic encoder is 2.72 M of them |
+| We built the whole HKL model from scratch | The speech generator comes from MMS-VITS. Our part is the Kannada rules, the linguistic encoder and the way they are connected |
+| The HKL model learned Kannada from our data | MMS already spoke Kannada. We adapt it and add knowledge |
+| The linguistic encoder makes numbers readable | The normaliser does that, and S1 has it too. The encoder adds the *sounds* and the matching |
+| If α moves away from 0, HKL works | It shows that the linguistic encoder is active. Only the comparison with S1 shows whether it helps |
 | Combining letters and sounds is new | Others have done it. Our combination and the controlled test for Kannada are the contribution |
 | The test runs show how good the model is | They had only 40 to 50 steps and prove only that the program works |
 
@@ -178,7 +189,7 @@ That report already has the central idea: Kannada pronunciation has rules that c
 BiLSTM and attention between them. The current version connects this design to the speech generator, trains it on real speech and
 tests it. The [technical documentation](TECHNICAL_DOCUMENTATION.md#11-how-the-project-developed) lists what changed.
 
-The early reports explain the first idea. Do not use their scores: they do not measure HKL.
+The early reports explain the first idea. Do not use their scores: they do not measure the HKL model.
 
 ## 9. What to read next
 
@@ -187,3 +198,4 @@ The early reports explain the first idea. Do not use their scores: they do not m
 | The formulas, the cost and other Kannada models | [HKL-VITS explained](MODEL_EXPLAINED.md) |
 | How data, training and evaluation are implemented | [Technical documentation](TECHNICAL_DOCUMENTATION.md) |
 | To train the model | [README](../README.md#train-with-one-command) |
+| To work on the code | [Contributor guide](CONTRIBUTING.md) |

@@ -28,7 +28,7 @@
 <text x="574.0" y="141.5" font-size="14" text-anchor="middle">MMS only</text>
 <rect x="504" y="173.0" width="140" height="60" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
 <text x="574.0" y="198.5" font-size="15" text-anchor="middle" font-weight="700">Train S2</text>
-<text x="574.0" y="217.5" font-size="14" text-anchor="middle">MMS + HKL</text>
+<text x="574.0" y="217.5" font-size="14" text-anchor="middle">HKL model</text>
 <polyline points="458,165 480,165 480,127 502,127" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
 <polyline points="458,165 480,165 480,203 502,203" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
 <rect x="690" y="129.0" width="124" height="72" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>

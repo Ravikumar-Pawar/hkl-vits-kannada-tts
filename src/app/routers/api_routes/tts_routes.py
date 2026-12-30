@@ -57,7 +57,7 @@ async def model_summary(request: Request):
             ),
         },
         # -----------------------
-        # HKL branch (None when serving plain MMS / S1)
+        # Kannada linguistic encoder (None when serving plain MMS / S1)
         # -----------------------
         "hkl": {
             "enabled": bool(getattr(model.config, "hkl_enabled", False)),
@@ -90,7 +90,7 @@ async def model_summary(request: Request):
         "pipeline": [
             "Kannada Text Normalizer",
             "MMS Kannada Tokenizer",
-            "Kannada G2P (phones for the HKL branch)",
+            "Kannada G2P (phones for the Kannada linguistic encoder)",
             "MMS-VITS text encoder (+ HKL adapter when a trained HKL checkpoint is served)",
             "VITS Waveform Decoder",
         ],

@@ -17,7 +17,7 @@ pipeline. **No full training has been done, so this document reports no research
 
 This document explains *how it is implemented and why*. If the topic is new to you, start with [Concepts](CONCEPTS.md). The full mathematics, the efficiency
 and a comparison with other Kannada models are in [HKL-VITS explained](MODEL_EXPLAINED.md). To install and run it, see the [README](../README.md). For repository rules and open
-tasks, see [CONTRIBUTING](../CONTRIBUTING.md).
+tasks, see the [contributor guide](CONTRIBUTING.md).
 
 ## Contents
 
@@ -44,17 +44,17 @@ difference between the two.
 
 > **Does explicit Kannada linguistic knowledge improve a pretrained VITS model beyond ordinary fine-tuning, and when?**
 
-The method is **hybrid**: a learned neural model (MMS) is combined with written pronunciation rules. The contribution is the
-**HKL branch**, which reads the text both as letters and as sounds and adds what it learns to the MMS text encoder through a
+**HKL-VITS is the complete model, and it is hybrid**: written Kannada rules, a new neural encoder and the pretrained MMS-VITS model work
+together. The new part is the **Kannada linguistic encoder**, which reads the text both as letters and as sounds and adds what it learns to the MMS text encoder through a
 gate that starts closed.
 
 ### 1.1 How the project developed
 
 | Period | Stage |
 |---|---|
-| June 2026 | First implementation on the `main` branch: a web app around MMS, a normaliser, a G2P, and the first design of the HKL encoder |
+| June 2026 | First implementation on the `main` branch: a web app around MMS, a normaliser, a G2P, and the first design of the Kannada linguistic encoder |
 | July 2026 | CNN baseline and first evaluation scripts |
-| November 2026 | Revised Colab notebook: frozen MMS with the HKL features added at the embedding |
+| November 2026 | Revised Colab notebook: frozen MMS with the linguistic features added at the embedding |
 | December 2026 | Current implementation on the `ravi-changes` branch: rebuilt data, front-end, training and evaluation |
 
 The name comes from the [initial report of 22 June 2026](https://github.com/Ravikumar-Pawar/hkl-vits-kannada-tts/blob/c36904a101d5afbbe77c4b489b14957ed1d0c1a9/docs/report/part1.md),
@@ -65,8 +65,8 @@ added to a pretrained MMS-VITS model. What changed is how it is connected, train
 
 | Part | First implementation | Current implementation |
 |---|---|---|
-| HKL output | Computed, but not passed to the speech generator | Added to the text encoder through the gate α |
-| Training input of the HKL encoder | Random numbers | The real letters and phonemes |
+| Output of the linguistic encoder | Computed, but not passed to the speech generator | Added to the text encoder through the gate α |
+| Training input of the linguistic encoder | Random numbers | The real letters and phonemes |
 | Training loss | Computed on the features only, without speech | The full VITS losses on recorded speech |
 | MMS | Frozen | Fine-tuned (A6 tests the frozen version) |
 | Speakers | One | 36, with speaker embeddings |
@@ -74,15 +74,15 @@ added to a pretrained MMS-VITS model. What changed is how it is connected, train
 | Evaluation | No held-out test set | Fixed split, baseline, ablations, several seeds, statistics |
 
 The first implementation therefore defined the architecture, but its audio came from the unchanged MMS model. Scores in the older reports
-(such as MOS 4.45) **do not measure HKL and must not be cited**.
+(such as MOS 4.45) **do not measure the HKL model and must not be cited**.
 
 The question is split into comparisons that can each fail:
 
 | Comparison | If the first system is better, then… |
 |---|---|
-| **S2 against S1** (main) | HKL improves on ordinary fine-tuning |
+| **S2 against S1** (main) | the HKL model improves on ordinary fine-tuning |
 | S2 against A4 | the gain comes from linguistic knowledge, not from extra parameters |
-| S2 against S2-alpha0 | the trained model really uses the branch |
+| S2 against S2-alpha0 | the trained model really uses the linguistic encoder |
 | S2 against A1 | the phoneme input matters |
 | S2 against A3 | cross-attention is better than simple joining |
 
@@ -90,15 +90,15 @@ All systems are defined in [section 8.1](#81-systems).
 
 ## 2. System overview
 
-![Kannada text is normalised, read by the MMS text encoder and the HKL branch, added together, and turned into speech by VITS](../assets/model.svg)
+![Kannada text is normalised, read by the MMS text encoder and the Kannada linguistic encoder, added together, and turned into speech by VITS](../assets/model.svg)
 
 1. The **normaliser** rewrites numbers, dates and symbols as Kannada words.
 2. The **MMS text encoder** turns the characters into hidden states.
-3. The **G2P** (grapheme-to-phoneme rules) turns the same text into phonemes, and the **HKL branch** combines letters and phonemes.
-4. The HKL output, scaled by the learned gate α, is **added** to the encoder states.
+3. The **G2P** (grapheme-to-phoneme rules) turns the same text into phonemes, and the **Kannada linguistic encoder** combines letters and phonemes.
+4. The output of this encoder, scaled by the learned gate α, is **added** to the encoder states.
 5. The remaining VITS parts predict durations and generate a 16 kHz waveform in the chosen speaker's voice.
 
-Without the HKL branch, the system is exactly the baseline S1. Both share the same code, data, settings and clip order.
+Without the Kannada linguistic encoder, the system is exactly the baseline S1. Both share the same code, data, settings and clip order.
 
 ## 3. Kannada front-end
 
@@ -164,9 +164,11 @@ The MMS Kannada model is a single-speaker VITS model. The parts that matter here
 A new embedding table with 256 values per speaker, and its conditioning layers, are added for the 36 speakers. They start untrained in every
 trained system, S1 included.
 
-### 4.2 HKL branch
+### 4.2 Kannada linguistic encoder
 
-![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/hkl_branch.svg)
+In the code and in result files, this part has the shorter names `HKLBranch` and `hkl_branch`.
+
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/linguistic_encoder.svg)
 
 Notation: *T* = number of MMS character tokens, *P* = number of phonemes, *d* = 256.
 
@@ -184,43 +186,43 @@ the duration predictor. Dropout is 0.1.
 **Why cross-attention?** Letters and phonemes have different lengths and no fixed one-to-one mapping. Cross-attention lets every letter
 find its own sounds, without a separate alignment step.
 
-**Why does α start at 0?** At step 0 the model is then exactly MMS plus the new speaker layers, so an untrained branch cannot damage the pretrained speech. $W$ has
+**Why does α start at 0?** At step 0 the model is then exactly MMS plus the new speaker layers, so an untrained encoder cannot damage the pretrained speech. $W$ has
 a normal initialisation: if both were 0, neither would receive a gradient. With α = 0, α itself gets a gradient first, and the
-branch starts to learn as soon as α moves. This is the ReZero idea applied to an adapter.
+encoder starts to learn as soon as α moves. This is the ReZero idea applied to an adapter.
 
 **Why after the encoder?** VITS multiplies its embeddings by √192, so an addition at the embedding would be comparatively small. Adding
-after the encoder also gives the branch a direct path to the prior. System A6 tests the other position, with a frozen MMS model.
+after the encoder also gives the new encoder a direct path to the prior. System A6 tests the other position, with a frozen MMS model.
 
-### 4.3 What trains the branch
+### 4.3 What trains the linguistic encoder
 
 This follows from the VITS training graph and matters when interpreting results:
 
-| Loss | Does its gradient reach HKL and the text encoder? | Reason |
+| Loss | Does its gradient reach the linguistic encoder and the MMS text encoder? | Reason |
 |---|---|---|
 | **KL** | **Yes** | It compares the text-based prior with the recorded speech |
 | Mel, feature matching, generator | No | In training, the decoder input comes from the recording, not from the text |
 | Duration | No | VITS detaches the input of the duration predictor |
 
-So **the KL loss is the only training signal of the HKL branch**. Two consequences:
+So **the KL loss is the only training signal of the Kannada linguistic encoder**. Two consequences:
 
-- Mel loss alone cannot show whether HKL helps, so checkpoint selection includes the KL loss ([section 6.4](#64-validation-and-checkpoint-selection)).
-- HKL affects durations only indirectly: the duration predictor learns to read $h'$, but does not shape it.
+- Mel loss alone cannot show whether the linguistic encoder helps, so checkpoint selection includes the KL loss ([section 6.4](#64-validation-and-checkpoint-selection)).
+- The encoder affects durations only indirectly: the duration predictor learns to read $h'$, but does not shape it.
 
-An optional **prosody head** gives the branch a second, direct signal: it predicts duration, pitch and energy per token. It is off by
+An optional **prosody head** gives the encoder a second, direct signal: it predicts duration, pitch and energy per token. It is off by
 default, and the pilot will decide whether to use it.
 
-### 4.4 Is the branch used?
+### 4.4 Is the linguistic encoder used?
 
 Two values are logged for every training record:
 
 - `hkl/alpha`: the gate value;
-- `hkl/delta_ratio` = ‖αWf‖ / ‖h‖: the size of the HKL addition relative to the MMS states.
+- `hkl/delta_ratio` = ‖αWf‖ / ‖h‖: the size of the addition relative to the MMS states.
 
-They show activity, not benefit. The benefit is measured by switching the branch off in the trained model (S2-alpha0).
+They show activity, not benefit. The benefit is measured by switching the encoder off in the trained model (S2-alpha0).
 
 ### 4.5 Model size
 
-| System | Generator | HKL branch | Trainable, with discriminator |
+| System | Generator | Kannada linguistic encoder | Trainable, with discriminator |
 |---|---|---|---|
 | S1 | 39.65 M | – | 86.38 M |
 | **S2** | **42.37 M** | **2.72 M** | **89.10 M** |
@@ -229,7 +231,7 @@ They show activity, not benefit. The benefit is measured by switching the branch
 | A4 | 42.12 M | 2.47 M | 88.85 M |
 | A6 | 42.37 M | 2.72 M | 49.45 M |
 
-HKL makes the generator about 7% larger. Source: [`results/param_counts.json`](../results/param_counts.json).
+The linguistic encoder makes the generator about 7% larger. Source: [`results/param_counts.json`](../results/param_counts.json).
 
 ## 5. Data
 
@@ -277,7 +279,7 @@ Code: [`src/research/hkl/train_hkl.py`](../src/research/hkl/train_hkl.py), adapt
 ### 6.1 One training step
 
 1. The posterior encoder and the flow turn the recorded spectrogram into latent frames.
-2. The text encoder, with HKL in S2, predicts the prior.
+2. The text encoder, with the linguistic encoder in S2, predicts the prior.
 3. Monotonic alignment search finds which token each frame belongs to.
 4. The decoder generates a random segment of 8,192 samples (0.51 s).
 5. The discriminator is updated, then the generator. The discriminator is frozen during the generator update.
@@ -303,13 +305,13 @@ The discriminator loss has weight 3. If the prosody head is on, its loss is adde
 | Steps | 6,000, about 51 epochs (to be confirmed by the pilot) |
 | Batch size | 16, clips of similar length together |
 | Optimiser | AdamW, betas 0.8 and 0.99, gradient clipping at 1.0 |
-| Learning rate | 2 × 10⁻⁵; 1 × 10⁻⁴ for the HKL branch |
+| Learning rate | 2 × 10⁻⁵; 1 × 10⁻⁴ for the Kannada linguistic encoder |
 | Decay | × 0.999875 per epoch (almost constant over a run) |
 | Precision | fp16 |
 | Layerdrop | 0 |
 | Clip length | 0.5 to 20 s |
 
-The branch has a higher learning rate because it starts from scratch, while MMS is already trained.
+The linguistic encoder has a higher learning rate because it starts from scratch, while MMS is already trained.
 
 **Layerdrop.** The MMS configuration skips each text-encoder layer with a probability of 10% in every training step. The first test runs showed
 sudden KL jumps from about 4 to 30–35. In a small test model with one encoder layer, skipping it raised the KL loss from 15 to 346 on the same batch. Layerdrop is therefore off
@@ -365,14 +367,14 @@ Code: [`src/research/eval/`](../src/research/eval/). `run_eval.py` runs every st
 |---|---|---|
 | S0 | MMS, raw text | – |
 | S0n | MMS, normalised text | – |
-| **S1** | MMS fine-tuned, no HKL | 1, 2, 3 |
-| **S2** | MMS fine-tuned with HKL | 1, 2, 3 |
+| **S1** | MMS fine-tuned, without the linguistic encoder | 1, 2, 3 |
+| **S2** | **HKL model**: MMS fine-tuned with the Kannada linguistic encoder | 1, 2, 3 |
 | A1 | S2 without the phoneme encoder | 1 |
 | A2 | S2 without the prosody loss; exists only if S2 uses that loss | 1 |
 | A3 | S2 with phonemes stretched to the letter length and concatenated, instead of cross-attention | 1 |
-| A4 | A branch of similar size that receives only the MMS states, with no new information | 1 |
+| A4 | An encoder of similar size that receives only the MMS states, with no new information | 1 |
 | A5 | Trained S2, given raw text | – |
-| A6 | MMS frozen, HKL added at the embedding | 1 |
+| A6 | MMS frozen, linguistic features added at the embedding | 1 |
 | S2-alpha0 | Trained S2 with α set to 0 | – |
 | GT | The human recordings | – |
 
@@ -450,7 +452,7 @@ quality of S1 or S2.
 | `WhatsApp` | unchanged | Longer Latin words have no pronunciation |
 
 **Method**
-- The branch learns only through the KL loss, so its effect may be small or slow to appear.
+- The linguistic encoder learns only through the KL loss, so its effect may be small or slow to appear.
 - The ablations have one seed each.
 - CER depends on one speech recogniser from the same MMS family. A second recogniser is supported and recommended.
 - A null or negative result for S2 against S1 is possible and must be reported.
@@ -464,7 +466,7 @@ quality of S1 or S2.
 |---|---|
 | `src/kannada_frontend/` | `normalizer.py`, `numbers.py`, `g2p.py`, `phonemes.py` |
 | `src/research/data/` | Download, preparation, split, verification, export, other corpora |
-| `src/research/hkl/modeling_hkl.py` | HKL branch, text encoder, prosody head, model variants |
+| `src/research/hkl/modeling_hkl.py` | Kannada linguistic encoder, text encoder, prosody head, model variants |
 | `src/research/hkl/train_hkl.py` | Training, validation, checkpoints, resuming |
 | `src/research/hkl/monotonic_align.py` | Alignment search, compiled with numba |
 | `src/research/hkl/synthesize.py` | Synthesis |

@@ -22,29 +22,29 @@ Data, evaluation and code details are in the [technical documentation](TECHNICAL
 A pretrained model (MMS) already speaks Kannada, but it reads only letters. It was never told the pronunciation rules. For example, the
 letter `ಂ` sounds like `ŋ` in ಬೆಂಗಳೂರು and like `ɲ` in ಸಂಜೆ.
 
-HKL-VITS adds a small second reader, the **HKL branch** (Hybrid Kannada Linguistic). It sees the letters **and** the sounds produced by written Kannada
+The **HKL model** (Hybrid Kannada Linguistic) adds a small second reader, the **Kannada linguistic encoder**. It sees the letters **and** the sounds produced by written Kannada
 rules. What it learns is added to MMS through a gate, α, that starts at 0. Training therefore starts from the working model, and the new
 part is used only as far as training opens the gate.
 
-"Hybrid" means exactly this: **written rules + a neural network**.
+"Hybrid" describes the complete HKL model: **written Kannada rules + the linguistic encoder + pretrained MMS-VITS**.
 
 ## 2. How the model is built
 
-![Text goes through the normaliser, the MMS encoder and the HKL branch, and VITS turns the result into speech](../assets/model.svg)
+![Text goes through the normaliser, the MMS encoder and the Kannada linguistic encoder, and VITS turns the result into speech](../assets/model.svg)
 
 | Step | Part | What it does | Learned? |
 |---|---|---|---|
 | 1 | Normaliser | `₹250` → ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ | No, rules |
 | 2 | G2P | ಬೆಂಗಳೂರು → `b e ŋ g a ɭ uː r u` | No, rules |
 | 3 | MMS text encoder | Letters → hidden states | Pretrained, then fine-tuned |
-| 4 | **HKL branch** | Letters + sounds → a correction of the hidden states | **New, trained from scratch** |
+| 4 | **Kannada linguistic encoder** | Letters + sounds → a correction of the hidden states | **New, trained from scratch** |
 | 5 | Duration predictor | How long each letter lasts | Pretrained, then fine-tuned |
 | 6 | Flow and decoder | Hidden states → 16 kHz sound | Pretrained, then fine-tuned |
 | 7 | Speaker layers | One of 36 voices | New |
 
-### Inside the HKL branch
+### Inside the Kannada linguistic encoder
 
-![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/hkl_branch.svg)
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/linguistic_encoder.svg)
 
 | Part | Design | Parameters |
 |---|---|---|
@@ -61,9 +61,9 @@ part is used only as far as training opens the gate.
 ### How it is trained
 
 1. Start from the public MMS Kannada model and add a discriminator, which is needed only for training.
-2. Add the speaker layers and, for S2, the HKL branch.
+2. Add the speaker layers and, for S2, the Kannada linguistic encoder.
 3. Train everything together on 2.71 hours of recorded speech from 36 speakers.
-4. Train S1, the same model without HKL, in the same way. **S2 against S1 is the test of the idea.**
+4. Train S1, the same model without the Kannada linguistic encoder, in the same way. **S2 against S1 is the test of the idea.**
 
 ## 3. The mathematics
 
@@ -72,11 +72,11 @@ part is used only as far as training opens the gate.
 | In words | Section |
 |---|---|
 | MMS turns the letters into hidden states $h$ | 3.2 |
-| HKL reads letters and sounds, matches them, and adds the result × α to $h$ | 3.3 |
-| α starts at 0, and the branch can still learn | 3.4 |
+| The Kannada linguistic encoder reads letters and sounds, matches them, and adds the result × α to $h$ | 3.3 |
+| α starts at 0, and the encoder can still learn | 3.4 |
 | The text predicts what the speech should look like, and an alignment decides which letter belongs to which moment | 3.5 |
 | Several losses measure the mistakes | 3.6 |
-| Only one of them, the KL loss, teaches HKL | 3.7 |
+| Only one of them, the KL loss, teaches the linguistic encoder | 3.7 |
 | To speak, the model predicts durations and generates all sound at once | 3.8 |
 
 ### 3.1 Notation
@@ -87,7 +87,7 @@ part is used only as far as training opens the gate.
 | $q_1 \dots q_P$ | Phonemes of the same text; usually $P \neq T$ |
 | $s$ | Speaker vector, 256 values |
 | $y$, $Y$ | Recorded waveform and its spectrogram |
-| $d = 256$ | Width of the HKL branch |
+| $d = 256$ | Width of the Kannada linguistic encoder |
 | $\odot$ | Element-wise product |
 
 Padding masks and dropout are left out of the formulas.
@@ -98,7 +98,7 @@ The MMS encoder has 6 Transformer layers of width 192:
 
 $$h = \mathrm{Enc}_{\mathrm{MMS}}\left(\sqrt{192}  E_{\mathrm{MMS}}(x)\right) \in \mathbb{R}^{T \times 192}$$
 
-### 3.3 HKL branch
+### 3.3 Kannada linguistic encoder
 
 **Letters.** A Transformer with sinusoidal positions $\mathrm{PE}$ reads the letters in context:
 
@@ -128,15 +128,15 @@ For a loss $L$, the gradients are
 
 $$\frac{\partial L}{\partial \alpha} = \left\langle \frac{\partial L}{\partial h'},  fW + b \right\rangle, \qquad \frac{\partial L}{\partial W} = \alpha f^\top \frac{\partial L}{\partial h'}$$
 
-- At α = 0 the output equals the model without HKL, so an untrained branch does no harm.
-- The gradient of α is generally not 0, so α moves first. After that, $W$ and the encoders receive gradients too.
-- If $W$ also started at 0, both gradients would be 0 and the branch could never learn. So $W$ starts with random values.
+- At α = 0 the output equals the model without the linguistic encoder, so an untrained encoder does no harm.
+- The gradient of α is generally not 0, so α moves first. After that, $W$ and the letter and sound encoders receive gradients too.
+- If $W$ also started at 0, both gradients would be 0 and the encoder could never learn. So $W$ starts with random values.
 
 The sign of α has no meaning, because $W$ can change its sign as well. What matters is the relative size of the addition:
 
 $$r = \frac{\lVert \alpha (fW + b) \rVert}{\lVert h \rVert}$$
 
-In the 50-step test run α was −0.0043 and $r$ was 0.7%. The branch had started to learn, but its effect was still very small.
+In the 50-step test run α was −0.0043 and $r$ was 0.7%. The encoder had started to learn, but its effect was still very small.
 
 ### 3.5 From text to a distribution of speech
 
@@ -178,20 +178,22 @@ $D_m^{(l)}$ is the output of layer $l$ of discriminator $m$.
 
 $$L_{dur} \geq -\frac{1}{T}\log p\left(n_1 \dots n_T \mid \mathrm{sg}(h'), \mathrm{sg}(s)\right)$$
 
-$\mathrm{sg}$ means *stop gradient*: this loss trains the predictor, but not HKL.
+$\mathrm{sg}$ means *stop gradient*: this loss trains the predictor, but not the linguistic encoder.
 
 **Total for the generator:**
 
 $$L_G = 35L_{mel} + 1.5L_{KL} + L_{dur} + L_{fm} + L_{gen}$$
 
-### 3.7 What teaches HKL
+### 3.7 What teaches the linguistic encoder
 
 In training, the decoder hears the latent frames of the *recording*, not of the text. Mel, feature and generator losses therefore never reach the
 text side, and the duration loss is stopped. Only one path is left:
 
-$$\frac{\partial L_G}{\partial \theta_{HKL}} = 1.5\frac{\partial L_{KL}}{\partial \theta_{HKL}}$$
+$$\frac{\partial L_G}{\partial \theta_{ling}} = 1.5\frac{\partial L_{KL}}{\partial \theta_{ling}}$$
 
-HKL learns only to make the text predict the recorded speech better. So **the validation KL loss is the first number to watch** when comparing S2 with S1.
+$\theta_{ling}$ are the parameters of the Kannada linguistic encoder.
+
+The encoder learns only to make the text predict the recorded speech better. So **the validation KL loss is the first number to watch** when comparing S2 with S1.
 
 ### 3.8 Speaking
 
@@ -203,9 +205,9 @@ All frames are generated at once, not one after another, which is why this kind 
 
 ## 4. How efficient it is
 
-### 4.1 The cost of HKL
+### 4.1 The cost of the Kannada linguistic encoder
 
-| | S1, without HKL | S2, with HKL | Difference |
+| | S1, fine-tuned MMS | S2, HKL model | Difference |
 |---|---|---|---|
 | Parameters, generator | 39.65 M | 42.37 M | +6.9% |
 | Parameters used for speaking | 30.83 M | 33.55 M | +8.8% |
@@ -214,7 +216,7 @@ All frames are generated at once, not one after another, which is why this kind 
 | GPU memory in training, T4 | 7.5 GB | 7.7 GB | +0.2 GB |
 | Speaking time ÷ audio length, laptop CPU | 0.78 | 0.79 | about the same |
 
-- **The branch itself takes about 21 ms per sentence, 0.7% of the speaking time.** Nearly all time goes to the decoder, which is the same in both systems.
+- **The linguistic encoder itself takes about 21 ms per sentence, 0.7% of the speaking time.** Nearly all time goes to the decoder, which is the same in both systems.
 - Speaking was measured on 8 test sentences on an Intel i5-8265U laptop, 4 threads, PyTorch 2.16. Below 1.0 is faster than real time.
 - Training time is the median of 40 steps on Kaggle. Memory is the highest value of the 40-step runs (S1 on Kaggle, S2 on Colab).
 
@@ -225,7 +227,7 @@ pilot will give the real number. The model fits on a free GPU, because it starts
 
 ### 4.3 Why the cost grows slowly
 
-For a sentence with $T$ letters and $P$ sounds, the branch costs
+For a sentence with $T$ letters and $P$ sounds, the linguistic encoder costs
 
 $$O(T^2 d) + O(P d^2) + O(T P d)$$
 
@@ -270,7 +272,7 @@ Ratings by listeners exist for two of these models. They come from different tes
 **There is no evidence for that, and it must not be claimed.** The model has not been fully trained or compared with the models above. The table also shows two hard
 facts:
 
-- **Our starting point is one of the weaker models in that test.** Fine-tuning and HKL would have to remove at least two thirds of its errors to reach the best three.
+- **Our starting point is one of the weaker models in that test.** Fine-tuning and the linguistic encoder would have to remove at least two thirds of its errors to reach the best three.
 - **It is not the smallest model.** Indic Tiny TTS has 22.5 M parameters.
 
 The larger models also learned from far more speech: IndicF5 from 1,417 hours in 11 languages, Indic Parler-TTS from 1,806 hours. This project uses 2.71 hours.
@@ -281,9 +283,9 @@ The larger models also learned from far more speech: IndicF5 from 1,417 hours in
 |---|---|---|
 | Explicit Kannada pronunciation | Rules feed a separate phoneme encoder | Rules can be read, checked and corrected |
 | Keeps the pretrained model | Added through a gate that starts at 0 | Starts from working speech |
-| Measurable | α can be set to 0 after training | Shows what the trained branch contributes |
-| Controlled experiment | S1 has the same data, seeds and batches | The difference can be attributed to HKL |
-| Capacity control | A4 has a similar branch without new information | Separates *knowledge* from *more parameters* |
+| Measurable | α can be set to 0 after training | Shows what the trained linguistic encoder contributes |
+| Controlled experiment | S1 has the same data, seeds and batches | The difference can be attributed to the linguistic encoder |
+| Capacity control | A4 has an encoder of similar size without new information | Separates *knowledge* from *more parameters* |
 | Little data and cost | 2.71 hours, one T4 | Others can repeat it |
 
 These are properties of the **design**. They make it a good experiment, but do not prove better speech.
@@ -303,20 +305,20 @@ we found no paper with this combination for Kannada. That search is not enough t
 
 Now, before training:
 
-> We add explicit Kannada spelling-to-sound knowledge to a pretrained VITS model through a gated branch, and measure when it helps.
+> We add explicit Kannada spelling-to-sound knowledge to a pretrained VITS model through a gated linguistic encoder, and measure when it helps.
 
 Only if the results support it:
 
-> With the same data and training, the HKL branch improves on ordinary fine-tuning across three training runs, and the control without linguistic
+> With the same data and training, the HKL model improves on ordinary fine-tuning across three training runs, and the control without linguistic
 > information does not show the same gain.
 
 ## 6. What must be shown before claiming more
 
 | Claim | Evidence needed |
 |---|---|
-| HKL helps | S2 better than S1 across all three seeds |
+| The HKL model is better than fine-tuned MMS | S2 better than S1 across all three seeds |
 | The gain comes from linguistic knowledge | S2 better than A4 |
-| The branch is really used | S2 better than S2 with α = 0 |
+| The linguistic encoder is really used | S2 better than S2 with α = 0 |
 | It sounds more natural | Listening test with native speakers |
 | It is better than another Kannada model | Both models on the same sentences, with the same recogniser and listeners |
 
@@ -325,7 +327,7 @@ Only if the results support it:
 1. **Run the 800-step pilot** for S1 and S2. Check the KL loss, α and the speaking speed.
 2. **Check the speaking speed.** The test runs spoke 28% (S1) and 38% (S2) faster than the recordings. If this stays, it must be fixed first.
 3. **Add other Kannada models to the evaluation**, at least Indic-TTS, SYSPIN VITS and IndicF5. Reviewers will ask for them.
-4. **Have the pronunciation gold sets verified** by a native speaker, because HKL depends on these rules.
+4. **Have the pronunciation gold sets verified** by a native speaker, because the HKL model depends on these rules.
 5. **Decide on the final data.** Better and longer recordings may improve quality more than any change to the model. S1 and S2 must both use them.
 
 S2 may turn out equal to or worse than S1. That is also a result, and it must be reported.

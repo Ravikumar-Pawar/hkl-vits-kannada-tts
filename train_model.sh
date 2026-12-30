@@ -31,7 +31,7 @@ say() { printf '\n===== [%s] %s\n' "$(date '+%F %T')" "$*"; }
 # settings of Colab and Kaggle would interfere with the project's own Python environment
 unset PYTHONPATH $(compgen -v UV_ || true)
 export MPLBACKEND=Agg PYTHONIOENCODING=utf-8 PYTHONUNBUFFERED=1
-[ "${HKL_DATASET:-openslr79}" = openslr79 ] || { echo "train_model.sh trains on OpenSLR-79; for other data see CONTRIBUTING.md"; exit 1; }
+[ "${HKL_DATASET:-openslr79}" = openslr79 ] || { echo "train_model.sh trains on OpenSLR-79; for other data see README.md, section Training on your own dataset"; exit 1; }
 
 say "1/4 setup"
 DRIVER=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n 1) || { echo "No NVIDIA GPU found."; exit 1; }

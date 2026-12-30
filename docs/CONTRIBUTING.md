@@ -1,49 +1,42 @@
-# Contributor guide: HKL-VITS Kannada TTS
+# Contributor guide
 
-This is the working guide for contributors. The ideas are explained in [docs/CONCEPTS.md](docs/CONCEPTS.md), the design in
-[docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md). This file covers what the project is, what has been done, where
-everything lives, how to run it, and what comes next. Last updated 2026-12-28 (branch `ravi-changes`).
+How to work on this repository: its current state, where things are, how to set it up, the rules, and what comes next.
+Last updated 2026-12-30 (branch `ravi-changes`).
 
----
+This guide does not repeat what is explained elsewhere:
 
-## 1. The project in short
+| Topic | Document |
+|---|---|
+| The ideas, for beginners | [Concepts](CONCEPTS.md) |
+| Formulas, cost, other Kannada models | [HKL-VITS explained](MODEL_EXPLAINED.md) |
+| Data, model, systems, training, evaluation | [Technical documentation](TECHNICAL_DOCUMENTATION.md) |
+| Keywords, and training step by step | [README](../README.md) |
 
-HKL-VITS is Kannada text-to-speech for a research paper. It takes the public `facebook/mms-tts-kan` VITS
-model, fine-tunes it on the OpenSLR-79 Kannada corpus, and adds a **Kannada linguistic branch (HKL)**:
+**Contents:** [1. Current state](#1-current-state) · [2. Repository layout](#2-repository-layout) · [3. Files to read first](#3-files-to-read-first) ·
+[4. Setup](#4-setup) · [5. Data](#5-data) · [6. Training code](#6-training-code) · [7. Plan](#7-plan) · [8. Open tasks](#8-open-tasks) ·
+[9. Rules](#9-rules) · [10. Known problems](#10-known-problems)
 
-- a Kannada **front-end** (text normaliser + grapheme-to-phoneme), and
-- grapheme Transformer + phoneme BiLSTM features, fused with cross-attention and added to the MMS
-  text encoder through a **gated adapter** whose gate starts at 0 (so step 0 is exactly MMS).
+## 1. Current state
 
-The research question is whether HKL beats a plain fine-tune (S1) and zero-shot MMS (S0). The answer comes from
-measured CER, MCD, F0 error and a listening test.
-
-The work runs in 3 phases: **(1)** build and train, **(2)** verify and freeze results, **(3)** write the paper.
-**We are at the end of Phase 1: all code is written and tested; no real training run has happened yet.**
-
----
-
-## 2. Status: what is true right now
+The work has three phases: (1) build and train, (2) verify and freeze the results, (3) write the paper. **We are at the end of phase 1.**
 
 Read this before you trust any number or file from earlier versions of the repo.
 
 | Topic | State |
 |---|---|
-| Trained HKL model | **None yet.** The checkpoint linked in older READMEs (Google Drive, "epoch 10") was audited: all 762 MMS tensors are bit-identical to public `facebook/mms-tts-kan`. It is plain MMS, not a trained model. |
-| Old app inference | Used only the MMS part; the HKL modules had no effect on audio. Fixed: the app now uses the same `Synthesizer` as the evaluation code. |
+| Fully trained HKL model | **None yet.** Only test runs of 40 to 50 steps exist. The checkpoint linked in older READMEs (Google Drive, "epoch 10") was audited: all 762 MMS tensors are bit-identical to public `facebook/mms-tts-kan`. It is plain MMS, not a trained model. |
+| Old app inference | Used only the MMS part; the linguistic modules had no effect on audio. Fixed: the app now uses the same `Synthesizer` as the evaluation code. |
 | Old "training" | Fed random tensors / a dummy loss. Moved to `src/legacy/` and no longer used. |
 | Old reported numbers (MOS 4.45, PESQ 3.83, STOI 0.95, MCD 4.62, …) | **Not valid.** Some were placeholders, others were measured incorrectly (no held-out set, 16 vs 48 kHz, non-aligned audio). Never reuse them. |
 | CNN baseline (`src/cnn_model/`) | Undertrained (3 epochs on CPU). Not used in the paper; S0 and S1 replace it as baselines. |
 | Data pipeline | **Done**: download, 16 kHz prep, fixed split, verified, exported. |
 | Kannada front-end | **Done**: `kannada_frontend` v2.0.1, 162 unit tests. |
-| HKL model + trainer + synthesiser | **Done**: tested; a local 6-step smoke run works. |
-| Evaluation + listening-test tooling | **Done**: tested on fake data; waiting for trained models. |
-| Training runs | **TODO**: pilots, then full runs on a rented multi-GPU node (see §8). |
-| Native-speaker gold sets | **TODO**: drafts exist, 0 of 603 rows verified (see §9). |
+| HKL model + trainer + synthesiser | **Done**: tested; test runs on Colab and Kaggle T4 GPUs work from start to end. |
+| Evaluation + listening-test tooling | **Done**: CER, MCD and pitch scoring ran on the test models; waiting for full training. |
+| Training runs | **TODO**: S1 and S2 on Kaggle, then the full plan on a rented GPU ([section 7](#7-plan)). |
+| Native-speaker gold sets | **TODO**: drafts exist, 0 of 603 rows verified ([section 8](#8-open-tasks)). |
 
----
-
-## 3. Repository layout
+## 2. Repository layout
 
 ```
 hkl-vits-kannada-tts/
@@ -60,7 +53,9 @@ hkl-vits-kannada-tts/
 │   ├── cnn_model/              old CNN baseline (not used in the paper)
 │   ├── testing/                old evaluation harness (results invalid; kept for reference)
 │   └── legacy/                 retired fake trainer and old model code
-├── docs/                       TECHNICAL_DOCUMENTATION.md
+├── README.md                   overview, keywords, training steps
+├── docs/                       all other documents: concepts, mathematics, technical documentation, this guide
+├── assets/                     diagrams used in the documents
 ├── tests/                      pytest suite (205 tests)
 ├── scripts/                    GPU machine setup, train.sh, run_parallel.sh, run_status.sh
 ├── manifests/                  the fixed train/val/test split + SHA256SUMS (committed, never regenerate)
@@ -78,33 +73,20 @@ hkl-vits-kannada-tts/
 ```
 
 **Not in git (you must create them):** `dataset/`, `checkpoints/`, `third_party/`, `.venv/`, `results/runs/`,
-`outputs/`. The setup script (§5) creates all of them. Never commit audio, datasets or checkpoints.
+`outputs/`. The setup script ([section 4](#4-setup)) creates all of them. Never commit audio, datasets or checkpoints.
 
-### What moved in this reorganisation (2026-12-25)
+All commands run from the repository root. The scripts put `src/` on `sys.path` themselves, so imports look like `research.…`,
+`kannada_frontend` and `app.…`.
 
-| Before | Now |
-|---|---|
-| `app/`, `research/`, `kannada_frontend/`, `testing/`, `legacy/` | `src/<same name>/` |
-| `cnn-model/` | `src/cnn_model/` |
-| `hkl_vits_kannada_tts_20261111.ipynb` (root) | removed on 2026-12-30; still in the git history (commit `fa8a7a0`, `notebooks/`) |
-| `docs/`, `PLAN.md`, the folder READMEs, thesis drafts | removed from the repo (kept privately by the maintainer); essentials are in this file |
+Older versions of the reports and notebooks are in the git history and on the `main` branch.
 
-The Python import names did not change (`research.…`, `kannada_frontend`, `app.…`) because `src/` is put on
-`sys.path` by the scripts themselves, by `tests/conftest.py` and by `run.py`. Every script still runs **from the repo
-root**, e.g. `python src/research/data/verify_data.py`. Data paths (`dataset/`, `manifests/`, `results/`,
-`checkpoints/`) are resolved from the repo root, so they did not move. After the move, all 184 tests pass, all
-configs regenerate byte-identically, data verification passes, a smoke training run, synthesis and the web app
-all work.
-
----
-
-## 4. Where the main work is (files to read first)
+## 3. Files to read first
 
 | File | What it is |
 |---|---|
 | `src/kannada_frontend/normalizer.py`, `numbers.py`, `g2p.py`, `phonemes.py` | Kannada text → spoken form → IPA-like phones. Own number engine (the `indic_numtowords` library was wrong on 50 of 120 checked values). |
-| `src/research/hkl/modeling_hkl.py` | `HKLBranch`, `HKLVitsTextEncoder`, `HKLProsodyHead`, `HKLVitsModelForPreTraining` |
-| `src/research/hkl/train_hkl.py` | training script, adapted from finetune-hf-vits `run_vits_finetuning.py` (diff in §7) |
+| `src/research/hkl/modeling_hkl.py` | `HKLBranch` (the Kannada linguistic encoder), `HKLVitsTextEncoder`, `HKLProsodyHead`, `HKLVitsModelForPreTraining` |
+| `src/research/hkl/train_hkl.py` | training script, adapted from finetune-hf-vits `run_vits_finetuning.py` ([changes](#changes-to-the-upstream-training-code)) |
 | `src/research/hkl/synthesize.py` | the one synthesiser used by evaluation **and** the web app |
 | `src/research/data/common.py` | all data paths and constants |
 | `src/research/configs/make_configs.py` | generates every run config from `base.json` |
@@ -114,11 +96,17 @@ all work.
 | `scripts/setup_gpu_machine.sh`, `run_parallel.sh`, `train.sh` | GPU machine workflow |
 | `tests/` | `test_normalizer.py`, `test_g2p.py`, `test_hkl_model.py` (incl. "alpha = 0 gives exactly MMS"), `test_metrics.py` |
 
----
+## 4. Setup
 
-## 5. Setup
+### Training machine (Linux with an NVIDIA GPU)
 
-### Local (Windows, for code, tests and smoke runs)
+Follow the [README](../README.md#gpu-setup-and-training-step-by-step). `scripts/setup_gpu_machine.sh` needs only git, curl and a driver. It installs Python 3.12
+with `uv`, prepares and checks the data, converts the MMS discriminator into `checkpoints/mms-tts-kan-train`, and runs the tests. Running it again is safe.
+
+### Windows, for code and tests
+
+For the web app alone, `pip install -r requirements.txt` is enough. For the tests and small training checks:
+
 Needs Python ≥ 3.11 (developed on 3.13) and, ideally, an NVIDIA GPU (4 GB is enough for smoke runs and inference).
 
 ```powershell
@@ -132,41 +120,16 @@ git -C third_party\finetune-hf-vits checkout 6f3f51f4d667f5c3eef89484d151ffd39d2
 Or run `scripts\setup_gpu_machine.ps1`, which does all of this **plus** data download/prep/verify/export,
 the discriminator conversion and the tests.
 
-### Training machine (Linux GPU node)
-```bash
-bash scripts/setup_gpu_machine.sh                  # CUDA 12.8 wheels
-CUDA_TAG=cu126 bash scripts/setup_gpu_machine.sh   # if the NVIDIA driver is older than 570
-```
-It needs only git, curl and a driver. It installs Python 3.12 privately with `uv`, clones finetune-hf-vits at the
-pinned commit, downloads and prepares the data, verifies it against the committed manifests, exports the HF
-dataset, converts the MMS discriminator into `checkpoints/mms-tts-kan-train`, and runs the tests. Re-running is
-safe; finished steps are skipped.
+## 5. Data
 
----
+The corpus, its preparation and the split are described in the [technical documentation](TECHNICAL_DOCUMENTATION.md#5-data). Remember:
 
-## 6. Data
-
-- **Corpus:** OpenSLR-79 `kn_in_male`: **2,214 utterances, 4.17 h, 36 male speakers** (1–146 utts each),
-  48 kHz, licence CC BY-SA 4.0. (Older docs said "16,950 utterances" or "single speaker": both wrong.)
-- **Prep:** resampled to **16 kHz mono** (soxr), silence-trimmed, loudness-normalised → 3.27 h. Text is Unicode **NFC**.
-- **Split (fixed, seed 1234):** train 1,859 / val 109 / test 219 utterances. It is grouped by text, because 134
-  sentences are read by more than one speaker, and stratified by speaker. Leakage is 0, also when
-  punctuation and spacing are ignored: 27 recordings were left out of train for this (`manifests/split_report.json`).
-  The split is committed in `manifests/` with SHA-256 hashes. **Never regenerate it and never train on test.**
-- **Transcript fixes:** 74 train transcripts contained digits or Latin text. They were rewritten as spoken Kannada,
-  checked by a native speaker, and are marked `VERIFIED` in `src/research/data/transcript_fixes.tsv`.
-  Only train rows changed.
-- **MMS tokenizer:** after normalisation it drops only `. , ?` (`results/mms_vocab_check.json`). Punctuation is kept in the
-  normalised text because the G2P turns it into pause tokens for HKL.
-
-```bash
-python src/research/data/download_openslr79.py   # -> dataset/raw (hash-checked)
-python src/research/data/prepare_openslr79.py    # -> dataset/openslr79_16k
-python src/research/data/verify_data.py          # hashes, durations, leakage, 16 kHz mono  -> must say "ok": true
-python src/research/data/dataset_stats.py        # -> results/dataset_stats.json
-python src/research/data/export_hf.py            # -> dataset/hf_openslr79 (the training input)
-# make_split.py already ran; do NOT run it again (val/test are frozen; it guards against changes)
-```
+- **Never regenerate the split and never train on the test set.** `make_split.py` has already run; do not run it again.
+- `verify_data.py` must say `"ok": true`.
+- The 74 corrected transcripts are marked `VERIFIED` in `src/research/data/transcript_fixes.tsv`. Only training rows changed.
+- After normalisation, the MMS tokenizer drops only `. , ?` (`results/mms_vocab_check.json`). The normalised text keeps punctuation, because the
+  G2P turns it into pause tokens for the Kannada linguistic encoder.
+- `python src/research/data/dataset_stats.py` writes `results/dataset_stats.json`.
 
 ### Using any other corpus
 
@@ -204,76 +167,42 @@ HKL_DATASET=syspin_kn_m python src/research/eval/run_eval.py
 - **`HKL_DATASET`** selects the dataset for the data, evaluation and status scripts. Unset means OpenSLR-79 with its original
   paths. Other datasets use `manifests/<name>/` (commit it), `results/datasets/<name>/` and `outputs/datasets/<name>/`.
 
----
+## 6. Training code
 
-## 7. Model and training
+The model, the systems (S0 to A6) and the settings are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#4-model), and the commands in the
+[README](../README.md#train-with-one-command).
 
-```
-h  = MMS text-encoder Transformer output                 [B, T, 192]
-g  = GraphemeTransformer(MMS token ids)                   [B, T, 256]  2 layers, 4 heads
-p  = PhonemeBiLSTM(G2P phone ids)                         [B, P, 256]  2 layers
-f  = LayerNorm(g + CrossAttn(q=g, k=p, v=p))
-h' = h + alpha * W_adapt(f) * mask                        alpha: learnable scalar, init 0 (ReZero)
-h' -> prior projection and duration predictor
-```
+### Changes to the upstream training code
 
-- **Why there:** HF VITS multiplies embeddings by √192 and detaches the duration-predictor input, so HKL is added
-  after the encoder Transformer, not at the embedding. An optional prosody head (`hkl_prosody_aux`) gives HKL a direct
-  duration/F0/energy target. Keep or drop it after the pilot.
-- **Why α = 0 with a normal `W_adapt` init:** if both were zero, neither would ever get a gradient. With α = 0 step 0 is still
-  bit-identical to MMS (tested).
-- **Speakers:** all 36, via a new 36 × 256 speaker embedding added to the single-speaker MMS checkpoint.
-- **Training code:** `train_hkl.py`, adapted from finetune-hf-vits. Changes: HKL model class; local dataset
-  (audio decoded with soundfile, text through `kannada_frontend`, phone ids added); deterministic speaker map (`speaker_map.json`: speaker name → index; synthesis rejects unknown names); two
-  optimizer groups (HKL LR × `hkl_lr_multiplier`); validation on the **val** split with fixed noise;
-  checkpoints are selected by `val_loss_select` (weighted full-utterance mel + KL + duration, so the text side counts); `best/` + `last/` exports; CSV logs;
-  wandb, hub push and uroman removed. MAS uses a numba port (`monotonic_align.py`, output identical to the Cython kernel),
-  so no C compiler is needed.
+`train_hkl.py` is adapted from finetune-hf-vits. Changes: HKL model class; local dataset
+(audio decoded with soundfile, text through `kannada_frontend`, phone ids added); deterministic speaker map (`speaker_map.json`: speaker name → index; synthesis rejects unknown names); two
+optimizer groups (HKL LR × `hkl_lr_multiplier`); validation on the **val** split with fixed noise;
+checkpoints are selected by `val_loss_select` (weighted full-utterance mel + KL + duration, so the text side counts); `best/` + `last/` exports; CSV logs;
+wandb, hub push and uroman removed. MAS uses a numba port (`monotonic_align.py`, output identical to the Cython kernel),
+so no C compiler is needed.
 
-### Systems
+### Run configs
 
-| Id | What | Trained? |
-|---|---|---|
-| S0 / S0n | zero-shot MMS, raw / normalised text | no |
-| S1 | plain MMS fine-tune (`hkl_enabled=False`) | 3 seeds |
-| S2 | full HKL-VITS | 3 seeds |
-| A1 | S2 without the phoneme branch | 1 seed |
-| A2 | S2 without the prosody aux (only with `--prosody`) | 1 seed |
-| A3 | concat fusion instead of cross-attention | 1 seed |
-| A4 | capacity control: similar parameter count (branch 2.47M vs 2.72M), no new information | 1 seed |
-| A5 | trained S2 with the normaliser switched off at inference | no |
-| A6 | frozen backbone (new speaker layers still train), embedding injection (the 20261111-notebook design, trained with real VITS losses) | 1 seed |
+Run names have the form `{system}_s{seed}_{yyyymmdd}`. Configs are **generated**, never edited by hand:
 
-Run id format: `{system}_s{seed}_{yyyymmdd}`. Configs are **generated**, never hand-edited:
 ```bash
 python src/research/configs/make_configs.py --pilot      # [--date YYYYMMDD] [--prosody] [--max_steps N]
 ```
 
-### Running training
+### Small checks
+
 ```bash
-# local plumbing test (6 steps, 9 clips), not a result
-python src/research/hkl/train_hkl.py src/research/configs/smoke_local.json
-
-# GPU machine
-bash scripts/train.sh src/research/configs/pilot_S1_20261112.json        # one run   (RESUME=1 to continue)
-nohup bash scripts/run_parallel.sh src/research/configs/pilot_S1_*.json src/research/configs/pilot_S2_*.json > launcher.log 2>&1 &
-bash scripts/run_status.sh                                               # progress of all runs
+python src/research/hkl/train_hkl.py src/research/configs/smoke_local.json   # 6 steps, 9 clips; tests the program, not a result
+DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # prints the plan without training
 ```
-`run_parallel.sh` deals configs round-robin, one run per GPU. A failed run does not stop the others;
-`DRY_RUN=1` prints the plan. Each run directory `results/runs/<run_id>/` keeps the config, git commit, `pip_freeze.txt`,
-`train_log.csv`, `val_log.csv` (incl. `hkl/alpha`), `best/`, `last/`, `checkpoint-N/` and 10 validation samples.
 
-### Synthesis and the web app
-```bash
-python src/research/hkl/synthesize.py --ckpt results/runs/<run>/best --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo
-python src/research/hkl/synthesize.py --mms facebook/mms-tts-kan --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo
-HKL_CHECKPOINT=results/runs/<run>/best python run.py      # http://localhost:8080 ; without it: the newest HKL model in model/, else zero-shot MMS + normaliser
-```
-API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/model-summary`.
+`run_parallel.sh` gives each GPU one run at a time. A failed run does not stop the others.
 
----
+### Web app API
 
-## 8. Plan from here
+`POST /api/tts` with the JSON `{"text": "..."}` returns `audio/wav`. `GET /api/model-summary` describes the loaded model.
+
+## 7. Plan
 
 1. **Pilots:** `pilot_S1_20261112.json` and `pilot_S2_20261112.json` (800 steps), in parallel on 2 GPUs. Check that
    losses fall, alpha moves away from 0, val samples sound right, and note the time per step.
@@ -299,9 +228,7 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
    native speaker.
 6. **Paper (Phase 3)**, written only from `results/final/`.
 
----
-
-## 9. Open tasks a contributor can take
+## 8. Open tasks
 
 - **Gold sets (needs a native Kannada speaker):** `src/research/gold/`
   - `normalizer_gold.tsv` (~150 rows): write the correct spoken Kannada for each `raw` in `expected`.
@@ -312,14 +239,12 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
   - Set `status` = `VERIFIED` only after checking. The `proposed*` columns come from our own front-end, so copying
     them blindly grades the system against itself. Unverified rows are never scored. Re-running `make_drafts.py`
     keeps VERIFIED rows. Edit as UTF-8, tab-separated (LibreOffice Calc or Google Sheets).
-- **Pilot and full training runs** (§8).
+- **Pilot and full training runs** ([section 7](#7-plan)).
 - **Listening-test consent text** in Kannada, and recruiting listeners.
 - `src/testing/quality_tts_eval.py`, `src/cnn_model/colab_single_cell.py` and `cnn_test_analysis.py` are old
   Colab-only scripts (they reference undefined names or contain `!pip` lines). Don't build on them.
 
----
-
-## 10. Rules (please keep them)
+## 9. Rules
 
 **Integrity**
 1. Every number in the paper comes from `results/final/`, produced by the scripts. Never copy numbers from old reports,
@@ -341,9 +266,7 @@ API: `POST /api/tts` with JSON `{"text": "..."}` returns `audio/wav`; `GET /api/
 - Run `pytest tests -q -p no:warnings` before every commit (expect 205 passed; `test_metrics.py` skips if the
   prepared audio is missing).
 
----
-
-## 11. Known gotchas
+## 10. Known problems
 
 - **Windows console + Kannada:** scripts that print Kannada fail with `UnicodeEncodeError: 'charmap'`. Set
   `PYTHONIOENCODING=utf-8` (PowerShell: `$env:PYTHONIOENCODING="utf-8"`).
