@@ -54,5 +54,5 @@ echo "== 5. tests"
 python -m pytest tests -q -p no:warnings
 
 echo "== done."
-echo "Pilot (2 GPUs):   nohup bash scripts/run_parallel.sh src/research/configs/pilot_S1_*.json src/research/configs/pilot_S2_*.json > launcher.log 2>&1 &"
+echo "Next:             bash train_model.sh trial"
 echo "Progress:         bash scripts/run_status.sh"

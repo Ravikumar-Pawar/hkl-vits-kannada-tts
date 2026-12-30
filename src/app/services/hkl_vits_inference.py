@@ -9,8 +9,7 @@ Which model is served:
     directory (``results/runs/<run_id>/best``)  ->  the trained HKL-VITS (or S1) model;
   * otherwise the trained model in the ``model/`` folder (put there by ``scripts/use_model.py``);
   * otherwise -> zero-shot ``facebook/mms-tts-kan`` with the Kannada normalizer (system S0n), and
-    ``/api/model-summary`` says so explicitly. The old ``checkpoints/hkl_vits_epoch_10.pt`` is never
-    loaded (its MMS weights are the unmodified public model, see ../verification/).
+    ``/api/model-summary`` says so explicitly.
 """
 import os
 from pathlib import Path

@@ -22,7 +22,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=str(Path(__file__).resolve().parent / "static")), name="static")
 # outputs/ is git-ignored, so it does not exist in a fresh clone: create it before mounting
 OUTPUTS_DIR = Path(__file__).resolve().parents[2] / "outputs"  # src/app/main.py -> repo root
 OUTPUTS_DIR.mkdir(exist_ok=True)

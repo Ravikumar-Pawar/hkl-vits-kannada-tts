@@ -70,7 +70,7 @@ async def model_summary(request: Request):
         # -----------------------
         # Audio
         # -----------------------
-        "audio": {"sample_rate": config.sample_rate, "format": config.audio_format},
+        "audio": {"sample_rate": config.sample_rate, "format": "wav"},
         # -----------------------
         # Tokenizer
         # -----------------------
@@ -82,10 +82,10 @@ async def model_summary(request: Request):
         # Normalization
         # -----------------------
         "text_normalization": {
-            "enabled": config.normalize_text,
-            "numbers": config.expand_numbers,
-            "symbols": config.expand_symbols,
-            "punctuation": config.preserve_punctuation,
+            "enabled": config.normalize_before_inference,
+            "numbers": True,
+            "symbols": True,
+            "punctuation": True,
         },
         # -----------------------
         # Architecture
