@@ -15,7 +15,28 @@ The research question: **does explicit linguistic knowledge make the speech bett
 - **How they are connected.** The encoder is added through a learned gate, `alpha`, that starts at 0, so training is stable from the first step.
 - **Fair test.** We fine-tune MMS alone (**S1**) and train the HKL model (**S2**) on the same recordings, and compare them.
 
-### Documents, in reading order
+## Quick start
+
+This runs the web app on an ordinary computer with a current Python; no GPU is needed:
+
+```bash
+git clone -b ravi-changes https://github.com/Ravikumar-Pawar/hkl-vits-kannada-tts
+cd hkl-vits-kannada-tts
+pip install -r requirements.txt
+python run.py                       # then open http://localhost:8080
+```
+
+Trained models are not part of the repository. Without one in the `model/` folder, the app speaks with the baseline **S0n** (public MMS weights + our text
+normaliser). To hear the HKL model, [train it](#train-with-one-command) and [add it to the app](#use-the-trained-model-in-the-web-app).
+
+To write one sentence to a WAV file instead (`outputs/demo/text.wav`):
+
+```bash
+python src/research/hkl/synthesize.py --mms facebook/mms-tts-kan --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo      # baseline S0n
+python src/research/hkl/synthesize.py --ckpt model/S2_s1_20261112/best --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo  # a trained model
+```
+
+## Documents, in reading order
 
 | | Document | What you learn | Needed before |
 |---|---|---|---|
@@ -28,99 +49,15 @@ The research question: **does explicit linguistic knowledge make the speech bett
 
 | I want to… | Go to |
 |---|---|
+| Try it now | [Quick start](#quick-start) |
 | Understand the theory | [Concepts](docs/CONCEPTS.md) |
-| Look up a name such as S0, S1, S2 or A1 | [Keywords](#keywords) |
 | Know how the model is built and tested | [Building Model](#building-model) |
+| Look up a name such as S0, S1, S2 or A1 | [Keywords](#keywords) |
 | **Set up a GPU and start training** | [GPU setup and training, step by step](#gpu-setup-and-training-step-by-step) |
 | Train everything, on Kaggle for free or on a rented GPU | [Train with one command](#train-with-one-command) |
 | Listen to a trained model on your computer | [Web app](#use-the-trained-model-in-the-web-app) |
 | Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
 | Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
-| Work on the code | [Contributor guide](docs/CONTRIBUTING.md) |
-
-## Keywords
-
-### Systems (the models we compare)
-
-A "system" is one version of the model. All systems speak the same test sentences, so their scores can be compared.
-
-**S = main systems**
-
-| Name | What it is | Trained? | Why we need it |
-|---|---|---|---|
-| **S0** | The public MMS model, unchanged, given the raw text | No | The starting point |
-| **S0n** | S0, but numbers, dates and symbols are first written out as Kannada words | No | Shows what text cleaning alone gives |
-| **S1** | MMS fine-tuned on our recordings, without the Kannada linguistic encoder | Yes, 3 times | The baseline to beat |
-| **S2** | **The HKL model (HKL-VITS), our method**: S1 + the Kannada linguistic encoder | Yes, 3 times | The main comparison is **S2 against S1** |
-
-**A = ablations.** An ablation changes one part of S2, to show whether that part matters.
-
-| Name | What changes compared with S2 | Question it answers |
-|---|---|---|
-| **A1** | No sound (phoneme) input, only letters | Do the sounds help? |
-| **A2** | No prosody loss. Exists only when configs are made with `--prosody` | Does training on pitch and timing help? |
-| **A3** | Letters and sounds are joined simply, without cross-attention | Is cross-attention needed? |
-| **A4** | Similar size, but no letters or sounds go into the added encoder | Is it the added input, or just a bigger model? |
-| **A5** | The trained S2, given raw text (no new training) | How much does text cleaning matter? |
-| **A6** | MMS is frozen; only the Kannada linguistic encoder and the speaker layers learn | Is fine-tuning MMS needed? |
-| **S2-alpha0** | The trained S2 with the Kannada linguistic encoder switched off (no new training) | Does S2 rely on the encoder? |
-
-**GT** (ground truth) is the real human recording. It shows the best score a system could be expected to reach.
-
-### Reading a run name
-
-`S2_s1_20261112` = system **S2**, seed **1**, config date **2026-11-12**. Note that capital `S` is the system and small `s` is the seed.
-`pilot_S2_20261112` is the short trial run of S2.
-
-### Model
-
-| Term | Meaning |
-|---|---|
-| **TTS** | Text-to-speech |
-| **VITS** | The neural network design used here; it turns text directly into audio |
-| **MMS** | Meta's collection of speech models. We start from its Kannada one, `facebook/mms-tts-kan` |
-| **HKL model (HKL-VITS)** | Hybrid Kannada Linguistic: our complete model = Kannada rules + Kannada linguistic encoder + MMS-VITS |
-| **Hybrid** | Written language rules and learned neural networks in one model |
-| **Kannada linguistic encoder** | The part we add to MMS. It reads the text as letters and as sounds |
-| **Front-end** | The rules that prepare the text: normaliser + G2P |
-| **Normaliser** | Writes numbers, dates and symbols as words: `250` → ಇನ್ನೂರ ಐವತ್ತು |
-| **G2P** | Grapheme-to-phoneme: letters → sounds, ಮನೆ → `m a n e` |
-| **Grapheme / phoneme** | A written letter / a spoken sound |
-| **Cross-attention** | The layer that lets each letter look up the sounds that belong to it |
-| **alpha (α)** | The gate that sets how much the Kannada linguistic encoder is used. It starts at 0 (= plain MMS) and is learned |
-| **Backbone** | The original MMS part of the model |
-| **Discriminator** | A helper network used only in training; it tries to tell real audio from generated audio |
-
-### Training
-
-| Term | Meaning |
-|---|---|
-| **Fine-tuning** | Continuing to train an existing model on new data |
-| **Train / validation / test** | Data to learn from / to choose the best checkpoint / for the final scores only |
-| **Seed** | The number that fixes the randomness. Training S1 and S2 with 3 seeds shows whether a difference is real or luck |
-| **Step / batch / epoch** | One update of the model / the clips used in one step / one pass over all training data |
-| **Pilot** | A short 800-step run to find problems and measure the cost |
-| **Config** | The JSON file with all settings of one run, in `src/research/configs/` |
-| **Checkpoint** | A saved model. `best/` = best on validation, `last/` = end of training, `checkpoint-N/` = for resuming |
-| **Mel loss** | How far the generated sound is from the recording |
-| **KL loss** | How well the text side of the model predicts the speech |
-| **Duration loss** | How well the length of each sound is predicted |
-| **fp16** | Faster, half-precision calculation on the GPU |
-| **Manifest** | A CSV that lists the clips of one split, in `manifests/` |
-
-### Scores
-
-| Score | Meaning | Better |
-|---|---|---|
-| **CER / WER** | Character / word error rate: a speech recogniser (ASR) writes down the audio, and we count the mistakes | Lower |
-| **MCD** | Mel-cepstral distortion: difference in sound quality from the real recording, in dB | Lower |
-| **F0 RMSE** | Difference in pitch from the real recording, in cents (100 cents = 1 semitone) | Lower |
-| **RTF** | Real-time factor: time to generate ÷ length of the audio. Below 1 is faster than real time | Lower |
-| **MOS** | Mean opinion score: listeners rate naturalness from 1 to 5 | Higher |
-| **CMOS** | Listeners compare S2 and S1 directly; above 0 means S2 is better | Higher |
-
-The **test set** is 219 held-out recordings. The **targeted set** is a list of hard sentences (numbers, dates and so on), and the **gold sets**
-are correct answers for the front-end. The last two must be checked by a native Kannada speaker before they are scored.
 
 ## Building Model
 
@@ -227,6 +164,91 @@ The evaluation scripts write the scores to `results/tables/RESULTS.md`. Each sys
 ↓ lower is better, ↑ higher is better. The scores are explained in [Keywords](#scores). MCD and F0 RMSE do not apply to S0,
 because it speaks with a different voice from the recordings.
 
+## Keywords
+
+### Systems (the models we compare)
+
+A "system" is one version of the model. All systems speak the same test sentences, so their scores can be compared.
+
+**S = main systems**
+
+| Name | What it is | Trained? | Why we need it |
+|---|---|---|---|
+| **S0** | The public MMS model, unchanged, given the raw text | No | The starting point |
+| **S0n** | S0, but numbers, dates and symbols are first written out as Kannada words | No | Shows what text cleaning alone gives |
+| **S1** | MMS fine-tuned on our recordings, without the Kannada linguistic encoder | Yes, 3 times | The baseline to beat |
+| **S2** | **The HKL model (HKL-VITS), our method**: S1 + the Kannada linguistic encoder | Yes, 3 times | The main comparison is **S2 against S1** |
+
+**A = ablations.** An ablation changes one part of S2, to show whether that part matters.
+
+| Name | What changes compared with S2 | Question it answers |
+|---|---|---|
+| **A1** | No sound (phoneme) input, only letters | Do the sounds help? |
+| **A2** | No prosody loss. Exists only when configs are made with `--prosody` | Does training on pitch and timing help? |
+| **A3** | Letters and sounds are joined simply, without cross-attention | Is cross-attention needed? |
+| **A4** | Similar size, but no letters or sounds go into the added encoder | Is it the added input, or just a bigger model? |
+| **A5** | The trained S2, given raw text (no new training) | How much does text cleaning matter? |
+| **A6** | MMS is frozen; only the Kannada linguistic encoder and the speaker layers learn | Is fine-tuning MMS needed? |
+| **S2-alpha0** | The trained S2 with the Kannada linguistic encoder switched off (no new training) | Does S2 rely on the encoder? |
+
+**GT** (ground truth) is the real human recording. It shows the best score a system could be expected to reach.
+
+### Reading a run name
+
+`S2_s1_20261112` = system **S2**, seed **1**, config date **2026-11-12**. Note that capital `S` is the system and small `s` is the seed.
+`pilot_S2_20261112` is the short trial run of S2.
+
+### Model
+
+| Term | Meaning |
+|---|---|
+| **TTS** | Text-to-speech |
+| **VITS** | The neural network design used here; it turns text directly into audio |
+| **MMS** | Meta's collection of speech models. We start from its Kannada one, `facebook/mms-tts-kan` |
+| **HKL model (HKL-VITS)** | Hybrid Kannada Linguistic: our complete model = Kannada rules + Kannada linguistic encoder + MMS-VITS |
+| **Hybrid** | Written language rules and learned neural networks in one model |
+| **Kannada linguistic encoder** | The part we add to MMS. It reads the text as letters and as sounds |
+| **Front-end** | The rules that prepare the text: normaliser + G2P |
+| **Normaliser** | Writes numbers, dates and symbols as words: `250` → ಇನ್ನೂರ ಐವತ್ತು |
+| **G2P** | Grapheme-to-phoneme: letters → sounds, ಮನೆ → `m a n e` |
+| **Grapheme / phoneme** | A written letter / a spoken sound |
+| **Cross-attention** | The layer that lets each letter look up the sounds that belong to it |
+| **alpha (α)** | The gate that sets how much the Kannada linguistic encoder is used. It starts at 0 (= plain MMS) and is learned |
+| **Backbone** | The original MMS part of the model |
+| **Discriminator** | A helper network used only in training; it tries to tell real audio from generated audio |
+
+### Training
+
+| Term | Meaning |
+|---|---|
+| **Fine-tuning** | Continuing to train an existing model on new data |
+| **Train / validation / test** | Data to learn from / to choose the best checkpoint / for the final scores only |
+| **Seed** | The number that fixes the randomness. Training S1 and S2 with 3 seeds shows whether a difference is real or luck |
+| **Step / batch / epoch** | One update of the model / the clips used in one step / one pass over all training data |
+| **Pilot** | A short 800-step run to find problems and measure the cost |
+| **Config** | The JSON file with all settings of one run, in `src/research/configs/` |
+| **Checkpoint** | A saved model. `best/` = best on validation, `last/` = end of training, `checkpoint-N/` = for resuming |
+| **Mel loss** | How far the generated sound is from the recording |
+| **KL loss** | How well the text side of the model predicts the speech |
+| **Duration loss** | How well the length of each sound is predicted |
+| **fp16** | Faster, half-precision calculation on the GPU |
+| **Manifest** | A CSV that lists the clips of one split, in `manifests/` |
+
+### Scores
+
+| Score | Meaning | Better |
+|---|---|---|
+| **CER / WER** | Character / word error rate: a speech recogniser (ASR) writes down the audio, and we count the mistakes | Lower |
+| **MCD** | Mel-cepstral distortion: difference in sound quality from the real recording, in dB | Lower |
+| **F0 RMSE** | Difference in pitch from the real recording, in cents (100 cents = 1 semitone) | Lower |
+| **RTF** | Real-time factor: time to generate ÷ length of the audio. Below 1 is faster than real time | Lower |
+| **Speaking rate** | Length of the recording ÷ length of the generated speech. Above 1 is too fast | Close to 1 |
+| **MOS** | Mean opinion score: listeners rate naturalness from 1 to 5 | Higher |
+| **CMOS** | Listeners compare S2 and S1 directly; above 0 means S2 is better | Higher |
+
+The **test set** is 219 held-out recordings. The **targeted set** is a list of hard sentences (numbers, dates and so on), and the **gold sets**
+are correct answers for the front-end. The last two must be checked by a native Kannada speaker before they are scored.
+
 ## Train with one command
 
 On a Linux machine with an NVIDIA GPU:
@@ -238,8 +260,16 @@ bash train_model.sh pilot      # 800 steps, to check everything first
 bash train_model.sh            # full training of S1 and S2, 6,000 steps each
 ```
 
-[train_model.sh](train_model.sh) installs everything, prepares the data, trains, evaluates and writes `train_results_main.zip`. If it stops, run the same
-command again and it continues from the last checkpoint. `bash train_model.sh all` runs the complete plan of 10 trainings.
+[train_model.sh](train_model.sh) installs everything, prepares the data, trains, evaluates and writes `train_results_<mode>.zip`. If it stops, run the same
+command again and it continues from the last checkpoint.
+
+| Command | Trains | Evaluates |
+|---|---|---|
+| `bash train_model.sh pilot` | S1 and S2, 800 steps | Recordings, S0n, S1, S2, S2-alpha0 |
+| `bash train_model.sh` | S1 and S2 with seed 1, 6,000 steps | Recordings, S0n, S1, S2, S2-alpha0 |
+| `bash train_model.sh all` | 10 runs: S1 and S2 with 3 seeds, A1, A3, A4, A6 | Recordings and all systems |
+
+With several GPUs, each GPU trains one run at a time.
 On a rented machine, start it inside `tmux`, so that it keeps running when you disconnect.
 
 **On Kaggle (free):** import [notebooks/kaggle_train.ipynb](notebooks/kaggle_train.ipynb), turn on Internet, choose GPU T4 x2, then **Save Version → Save & Run All**.
@@ -247,7 +277,8 @@ On a rented machine, start it inside `tmux`, so that it keeps running when you d
 ## Use the trained model in the web app
 
 The app uses the trained model in the `model/` folder (`model/<run>/best/`; the newest HKL model if there are several), and plain MMS if the
-folder is empty. It needs no GPU and none of the training setup. In the project folder on your Windows computer:
+folder is empty. It needs no GPU and none of the training setup. The app speaks with one fixed voice, the first of the 36 speakers.
+In the project folder on your Windows computer:
 
 ```powershell
 pip install -r requirements.txt                                                            # once
@@ -361,6 +392,13 @@ cat results/tables/RESULTS.md
 ```
 
 Runs that do not exist are skipped. The targeted and front-end scores stay empty until a native speaker has verified the gold sets.
+The speed (RTF) is measured separately, once per model and device; `make_tables.py` then adds it to the tables:
+
+```bash
+python src/research/eval/rtf.py --ckpt results/runs/S2_s1_20261112/best --name S2 --device cuda
+python src/research/eval/make_tables.py
+```
+
 Listen to the model:
 
 ```bash
@@ -417,7 +455,9 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | `docs/` | All documents except this README: concepts, mathematics, technical documentation, contributor guide |
 | `scripts/` | GPU setup, training and status scripts |
 | `manifests/` | The fixed data split |
-| `tests/` | Automatic tests: `pytest tests -q -p no:warnings` |
+| `tests/` | Automatic tests, run by the GPU setup: `pytest tests -q -p no:warnings` |
+| `notebooks/` | Full training on Kaggle |
+| `model/` | Put trained models here for the web app |
 | `results/`, `outputs/` | Created by training and evaluation |
 
 ## Licences

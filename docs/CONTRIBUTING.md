@@ -28,7 +28,7 @@ hkl-vits-kannada-tts/
 │   │   ├── eval/               synth_all, asr_cer, ref_metrics, rtf, frontend_eval, stats, make_tables, make_figures, run_eval
 │   │   ├── gold/               native-speaker gold sets (drafts) + make_drafts.py
 │   │   └── mos/                listening test: build_test.py, static site/, analyze_mos.py
-│   ├── app/                    FastAPI web app + API (serves a trained run or zero-shot MMS)
+│   ├── app/                    FastAPI web app + API (serves a trained run or zero-shot MMS); models/ and pipelines/ in it are not used
 │   ├── cnn_model/              separate CNN experiment, not part of HKL-VITS
 │   ├── testing/                separate evaluation scripts, not part of HKL-VITS; do not use their results
 │   └── legacy/                 unused code, not part of HKL-VITS
@@ -67,7 +67,7 @@ All commands run from the repository root. The scripts put `src/` on `sys.path` 
 | `src/research/hkl/synthesize.py` | the one synthesiser used by evaluation **and** the web app |
 | `src/research/data/common.py` | all data paths and constants |
 | `src/research/configs/make_configs.py` | generates every run config from `base.json` |
-| `src/research/eval/run_eval.py` | runs the whole evaluation: synth → ASR-CER → ref metrics → front-end → stats → tables → figures |
+| `src/research/eval/run_eval.py` | runs the evaluation: synth → ASR-CER → ref metrics → front-end → stats → tables → figures (speed: `rtf.py`) |
 | `src/research/eval/systems.json` | the list of systems to evaluate (fill in real run names after training) |
 | `src/app/services/hkl_vits_inference.py` | app inference (wraps `Synthesizer`) |
 | `scripts/setup_gpu_machine.sh`, `run_parallel.sh`, `train.sh` | GPU machine workflow |
@@ -177,7 +177,7 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
 
 ### Web app API
 
-`POST /api/tts` with the JSON `{"text": "..."}` returns `audio/wav`. `GET /api/model-summary` describes the loaded model.
+`POST /api/tts` with the JSON `{"text": "..."}` returns `audio/wav`, always in the voice of the first speaker. `GET /api/model-summary` describes the loaded model.
 
 ## 6. Plan
 

@@ -121,11 +121,11 @@ The stages run in this order:
 | Stage | What it does |
 |---|---|
 | 1. Unicode | NFC form, unified quotes and dashes, Kannada digits to ASCII, joiners (ZWJ/ZWNJ) removed |
-| 2. Tags and splits | Removes corpus acronym tags; separates letters from digits |
+| 2. Tags and splits | Removes corpus acronym tags; separates letters from following digits: `ಟಿ20` → ಟಿ ಇಪ್ಪತ್ತು |
 | 3. Abbreviations | For example `ಡಾ.` → ಡಾಕ್ಟರ್ |
-| 4. Numbers | Currency, dates, times, percentages, fractions, ranges, decimals, case suffixes |
-| 5. Latin letters | Short or all-capital words are spelled with Kannada letter names |
-| 6. Symbols and punctuation | Symbols become words; only `. , ? !` are kept |
+| 4. Numbers | Currency, dates, times, percentages, fractions, ranges, decimals, case suffixes; phone numbers digit by digit |
+| 5. Latin letters | All-capital words and words of up to 3 letters are spelled with Kannada letter names: `GPS` → ಜಿ ಪಿ ಎಸ್ |
+| 6. Symbols and punctuation | Symbols become words; `;` and `:` become a comma; only `. , ? !` are kept |
 
 Numbers are handled before punctuation, so the dot in `3.5` cannot be read as a full stop.
 
@@ -140,7 +140,7 @@ The G2P produces IPA-like phones, one token per phone.
 | The anusvara becomes the nasal that matches the next consonant | ಬೆಂಗಳೂರು → `b e ŋ g a ɭ uː r u`, ಸಂಜೆ → `s a ɲ ɟ e` |
 | The visarga becomes `h` | ದುಃಖ → `d u h kʰ a` |
 | Nukta letters give `z` and `f` | ಜ಼ೂ → `z uː` |
-| Spaces and punctuation become boundary and pause tokens | `\|`, `.`, `,` |
+| Spaces become a word boundary; `.`, `?` and `!` become a long pause and `,` a short one | `\|`, `.`, `,` |
 
 The vocabulary has **56 tokens**: 49 phones and 7 special tokens. It is generated from the G2P tables, so the two always match.
 
@@ -221,7 +221,7 @@ default; with it, system A2 is the version without this loss.
 
 ### 5.4 Is the linguistic encoder used?
 
-Two values are logged for every training record:
+Two values are logged every 10 training steps and at every validation:
 
 - `hkl/alpha`: the gate value;
 - `hkl/delta_ratio` = ‖αWf‖ / ‖h‖: the size of the addition relative to the MMS states.
@@ -350,8 +350,10 @@ where $L_{mel}^{full}$ covers whole utterances instead of random segments. The t
 | `best/`, `last/` | Models for synthesis |
 | `checkpoint-N/` | Full state for resuming |
 | `train_log.csv`, `val_log.csv`, `kl_outliers.csv` | Losses, α, unusual batches |
-| `run_info.json` | Git commit, library versions, model settings, GPU, memory, final step |
+| `run_info.json` | Git commit, library versions, model settings, parameter counts, GPU name, final step |
 | `train_config.json`, `pip_freeze.txt` | Exact settings and packages |
+| `speaker_map.json`, `vocab.json`, `phoneme_tokenizer.json` | Speaker names, letters and phonemes; needed for synthesis |
+| `console.log` | Everything the program printed |
 | `samples/` | Validation sentences as audio |
 
 ## 8. Synthesis
@@ -361,13 +363,15 @@ Code: [`src/research/hkl/synthesize.py`](../src/research/hkl/synthesize.py), use
 - Speaking does not need the training code: without it, the same weights run on the VITS model of the `transformers` library. For S1 and S2 the audio was identical
   to that of the training code.
 - Text goes through the same normaliser, tokenizer and G2P as in training.
-- Speakers are selected by name. An unknown name causes an error, because a wrong voice would silently spoil the scores.
+- Speakers are selected by name. An unknown name causes an error, because a wrong voice would silently spoil the scores. If no speaker is given, as in the
+  web demo and the targeted set, the first speaker is used.
 - Noise scales are the MMS defaults: 0.667 for the prior and 0.8 for durations.
 - The random seed is derived from the sentence id, so all systems are compared under the same seed for each sentence.
 
 ## 9. Evaluation
 
-Code: [`src/research/eval/`](../src/research/eval/). `run_eval.py` runs every stage.
+Code: [`src/research/eval/`](../src/research/eval/). `run_eval.py` runs synthesis, speech recognition, comparison with the recordings, front-end accuracy, statistics, tables
+and figures. The speed (RTF) is measured with a separate script, `rtf.py`.
 
 ### 9.1 Systems
 
@@ -405,7 +409,8 @@ Besides the test set, a **targeted set** of 156 difficult sentences is prepared.
 ### 9.3 Statistics
 
 - Each run has a bootstrap 95% confidence interval over sentences (10,000 resamples). Systems with several seeds are reported as mean ± standard deviation.
-- Pairs of systems are compared per sentence, averaged over seeds, with a two-sided Wilcoxon signed-rank test and Holm correction.
+- Pairs of systems are compared per sentence, averaged over seeds, with a two-sided Wilcoxon signed-rank test. Holm correction is applied within
+  each metric.
 
 > **Important.** This test covers variation between sentences, **not between training runs**. With one seed, a "significant" difference can come from
 > the training run alone. The tables therefore show the number of seeds. A claim about S2 and S1 should hold across all three seeds, and
@@ -418,11 +423,15 @@ For these pairs, the scores of S2 with seed 1 should be reported as well, so tha
 
 Code: [`src/research/mos/`](../src/research/mos/).
 
-- **MOS:** GT, S0, S1 and S2 on 40 test sentences. A Latin square over four listener groups ensures that nobody hears the same sentence twice in this part.
-- **CMOS:** direct comparison of S2 with S1 on 15 sentences, in random order.
+- **MOS:** GT, S0, S1 and S2 on 40 test sentences of 3 to 10 seconds. A Latin square over four listener groups ensures that nobody hears the same sentence twice in this part.
+- **CMOS:** direct comparison of S2 with S1 on 15 other sentences, in random order.
+- **Presentation:** all clips have the same loudness (−23 dBFS) and random names, so the system cannot be recognised.
 - **Listeners:** 15 to 20 native speakers are planned.
-- **Exclusion rules, fixed in advance:** not a native speaker, wrong rating of the hidden low or high anchor, or fewer than 90% of answers.
-- **Analysis:** bootstrap over both listeners and sentences, then Wilcoxon and Holm.
+- **Anchors:** two hidden control clips, a recording mixed with equally loud noise (low) and a clean recording (high).
+- **Exclusion rules, fixed in advance:** not a native speaker, low anchor rated 3 or more, high anchor rated 2 or less, or fewer than 90% of answers.
+- **Analysis of MOS:** confidence intervals by bootstrap over listeners and sentences; Wilcoxon tests with Holm correction for S2 against S1, S1 against S0, and S2 against
+  the recordings.
+- **Analysis of CMOS:** bootstrap over the ratings and one Wilcoxon test. Ratings from the same listener are treated as independent, so the interval may be too narrow.
 
 ## 10. Reproducibility and verification
 
@@ -463,6 +472,7 @@ One seed per system gives an indication; three seeds show whether a difference i
 
 **Front-end**
 - The gold sets (147 normaliser rows, 300 words, 156 sentences) must be verified by a native speaker before the front-end accuracy can be measured.
+- Questions have no intonation of their own: the MMS tokenizer drops `?`, and the G2P treats it like a full stop.
 - Known problems in version 2.0.1:
 
 | Input | Current output | Problem |
@@ -470,7 +480,7 @@ One seed per system gives an indication; three seeds show whether a difference i
 | `₹5 ಲಕ್ಷ` | ಐದು ರೂಪಾಯಿ ಲಕ್ಷ | Wrong word order |
 | `₹250ಕ್ಕೆ` | ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಕ್ಕೆ | The case suffix is detached |
 | `ಶೇ.50` | ಶೇ. ಐವತ್ತು | The abbreviation is not expanded, and a pause is added |
-| `WhatsApp` | unchanged | Longer Latin words have no pronunciation |
+| `WhatsApp` | unchanged | Longer Latin words have no pronunciation: the G2P returns `<unk>` |
 
 **Method**
 - The G2P is a fixed function of the text. It does not add information that the letters lack; it makes the pronunciation *explicit*. With enough data, a
