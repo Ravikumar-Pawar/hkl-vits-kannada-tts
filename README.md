@@ -6,7 +6,9 @@ The research question: **does explicit linguistic knowledge make the speech bett
 ## The idea
 
 - **The problem.** Kannada letters do not always show their sound. The dot `ಂ` is `m` in ಕಂಬ, `n` in ಅಂದ and `ŋ` in ಬೆಂಗಳೂರು.
-  The right sound depends on the neighbouring letters.
+  The right sound depends on the neighbouring letters. Vowel length, double consonants, ottakshara (conjuncts) and sounds such as ಲ and ಳ must also be kept apart.
+- **Built for Kannada.** The pronunciation rules, the 49 sounds, the number words (`1906ರಲ್ಲಿ` → ಸಾವಿರದ ಒಂಬೈನೂರ ಆರರಲ್ಲಿ), the pretrained weights, the recordings and the
+  test sentences are all Kannada.
 - **Our model.** **HKL (Hybrid Kannada Linguistic)** is the complete system. It is hybrid because written Kannada rules and learned neural networks work together:
   **Kannada rules + Kannada linguistic encoder + MMS-VITS**.
 - **What is new in it.** The **Kannada linguistic encoder** gives the model the sounds as well as the letters. It learns which sounds belong to which letter.
@@ -14,6 +16,25 @@ The research question: **does explicit linguistic knowledge make the speech bett
   rebuilding a speech generator.
 - **How they are connected.** The encoder is added through a learned gate, `alpha`, that starts at 0, so training is stable from the first step.
 - **Fair test.** We fine-tune MMS alone (**S1**) and train the HKL model (**S2**) on the same recordings, and compare them.
+
+## The models we compare: the S series
+
+The code, the results and the documents use short names. **S stands for "system"**: one complete version of the text-to-speech model.
+
+| Name | Meaning | Reads letters | Gets Kannada sounds | Trained on our recordings |
+|---|---|---|---|---|
+| **S0** | **Original MMS**, raw text | Yes | No | No |
+| **S0n** | **Original MMS**, with numbers and symbols first written as Kannada words | Yes | No | No |
+| **S1** | **Fine-tuned MMS**: the baseline | Yes | No | Yes |
+| **S2** | **HKL-VITS**: our complete hybrid model | Yes | **Yes** | Yes |
+| **S2-alpha0** | The trained S2 with its Kannada linguistic encoder switched off | Yes | No | Same model as S2 |
+| **GT** | The real human recording ("ground truth") | – | – | – |
+
+**Example, ಬೆಂಗಳೂರು:** S1 sees only the letters and must learn from the recordings that `ಂ` sounds like `ŋ` here. S2 also receives the sounds `b e ŋ g a ɭ uː r u`.
+
+**The main question is S2 against S1.** Both learn from the same recordings with the same settings, so the comparison shows what the Kannada linguistic encoder adds.
+
+Names that start with **A** (A1 to A6) are *ablations*: versions of S2 with one part changed, to show whether that part matters. They are listed under [Keywords](#keywords).
 
 ## Quick start
 
@@ -52,7 +73,8 @@ python src/research/hkl/synthesize.py --ckpt model/S2_s1_20261112/best --text "�
 | Try it now | [Quick start](#quick-start) |
 | Understand the theory | [Concepts](docs/CONCEPTS.md) |
 | Know how the model is built and tested | [Building Model](#building-model) |
-| Look up a name such as S0, S1, S2 or A1 | [Keywords](#keywords) |
+| Know what S0, S1 and S2 are | [The models we compare](#the-models-we-compare-the-s-series) |
+| Look up any other name or term, such as A1 or CER | [Keywords](#keywords) |
 | **Set up a GPU and start training** | [GPU setup and training, step by step](#gpu-setup-and-training-step-by-step) |
 | Train everything, on Kaggle for free or on a rented GPU | [Train with one command](#train-with-one-command) |
 | Listen to a trained model on your computer | [Web app](#use-the-trained-model-in-the-web-app) |

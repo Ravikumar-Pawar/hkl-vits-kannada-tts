@@ -11,8 +11,9 @@
 ## Abstract
 
 The complex part of Kannada text-to-speech is the relation between spelling and sound. Kannada spelling is close to its
-pronunciation, but some letters, such as the anusvara `ಂ`, change their sound with the context. We present HKL-VITS (Hybrid Kannada Linguistic VITS), a hybrid model that combines
-written Kannada rules, a new neural encoder and the VITS speech generator with pretrained MMS weights. The Kannada linguistic encoder reads the text as letters and as sounds, matches the two
+pronunciation, but some signs, such as the anusvara `ಂ`, change their sound with the context, and numbers follow Kannada grammar when they are spoken. We present HKL-VITS (Hybrid Kannada Linguistic VITS), a hybrid model that combines
+written Kannada rules, a new neural encoder and the VITS speech generator with pretrained Kannada MMS weights. The rules cover the Kannada script, its sound system and its number
+words. The Kannada linguistic encoder reads the text as letters and as sounds, matches the two
 with cross-attention, and adds the result to the MMS text encoder through a gate that starts at zero. It has 2.72 million parameters, which makes the
 speech generator 6.9% larger than in the baseline. We test whether it improves on ordinary fine-tuning with the same data, settings and clip order, using ablations, repeated
 training runs and a listening test.
@@ -41,8 +42,21 @@ training runs and a listening test.
 
 ### 1.1 Problem
 
-Kannada spelling is close to its pronunciation, but not identical to it. For example, the anusvara `ಂ` is a different nasal
-depending on the next consonant. A model fine-tuned on a few hours of speech must infer such rules from examples. HKL-VITS supplies them directly.
+This work is about Kannada. Its spelling is close to its pronunciation, but a speech model must still get these properties of the language right:
+
+| Property of Kannada | Example | What the model has to do |
+|---|---|---|
+| **Built-in vowel** | ಮರ → `m a r a` | Speak an `a` that is not written. The final `a` is spoken too, unlike in Hindi |
+| **Virama and ottakshara** (conjuncts) | ರಾಷ್ಟ್ರ → `r aː ʂ ʈ r a` | Remove the built-in vowel and join the consonants |
+| **Anusvara** | ಅಂದ → `a n d a`, ಬೆಂಗಳೂರು → `b e ŋ g a ɭ uː r u` | Choose the nasal from the next consonant |
+| **Double consonants** | ಹತ್ತು → `h a t t u` | Hold the consonant longer |
+| **Vowel length** | ಬೆಳೆ (crop) → `b e ɭ e`, ಬೇಳೆ (dal) → `b eː ɭ e` | Keep short and long apart, because the meaning changes |
+| **Retroflex sounds** | ಹಲ್ಲಿ (lizard) → `h a l l i`, ಹಳ್ಳಿ (village) → `h a ɭ ɭ i` | Keep `l` and `ɭ` apart, because the meaning changes |
+| **Aspirated sounds** | ದನ (cattle) → `d a n a`, ಧನ (wealth) → `dʰ a n a` | Keep the two apart, because the meaning changes |
+
+The first three are not visible in a single letter: the sound depends on the neighbouring signs. The others are written in the script, but a network must learn from recordings how
+each one sounds. A model fine-tuned on a few hours of speech must infer all of this from examples. HKL-VITS supplies the sounds directly.
+[Section 4.4](#44-kannada-features-in-the-training-text) shows how common these properties are.
 
 Numbers and symbols do not show their sound at all. The normaliser writes them as words for the baseline and for HKL-VITS alike, so this is not
 part of the difference between the two.
@@ -76,9 +90,13 @@ A3 tests whether cross-attention is better than simple joining. All systems are 
 
 ### 1.4 Contributions
 
-1. **A model:** a hybrid Kannada model with a gated linguistic encoder that combines letters and sounds.
-2. **A Kannada front-end:** a rule-based normaliser and G2P, used in the same way in training, evaluation and the web demo.
-3. **A controlled experiment:** a baseline that differs only in the linguistic encoder, ablations, and criteria for interpreting each outcome.
+1. **A model for Kannada:** a hybrid model with a gated linguistic encoder that combines Kannada letters with their sounds.
+2. **A Kannada front-end:** a rule-based normaliser with Kannada number grammar, and a G2P with a Kannada phone set. Training, evaluation and the web demo use the same code.
+3. **A controlled experiment on Kannada speech:** a baseline that differs only in the linguistic encoder, ablations, a targeted set of Kannada difficulties, and criteria for
+   interpreting each outcome.
+
+The neural building blocks (Transformer, LSTM, cross-attention, gate) are general methods. What is specific to Kannada is what they receive and how they are tested: the rules, the
+phone set, the pretrained weights, the recordings and the test sentences. All results apply to Kannada only.
 
 ## 2. Related work
 
@@ -90,6 +108,10 @@ compares published results.
 
 **Letters and sounds together.** Using both is not new. PnG BERT [5] reads graphemes and phonemes in one pretrained encoder, for English. The
 same paper describes earlier systems that join both embeddings or use attention over both sequences.
+
+**Linguistic encoders in VITS.** Morpho-VITS [10] replaces the VITS phoneme encoder with a morpheme encoder and a phoneme-to-morpheme cross-encoder, to model tone in Kinyarwanda.
+HKL-VITS addresses a different problem, Kannada pronunciation, and is connected differently: letters attend to phonemes, and the result is added to the pretrained text
+encoder, which is kept.
 
 **Gates that start at zero.** ReZero [4] introduced them to make deep networks easier to train. Here, the gate protects the pretrained model.
 
@@ -129,6 +151,21 @@ The stages run in this order:
 
 Numbers are handled before punctuation, so the dot in `3.5` cannot be read as a full stop.
 
+**Kannada number grammar.** Kannada number words change their form when something follows them. The normaliser builds these forms with rules (`numbers.py`):
+
+| Rule | Input | Output |
+|---|---|---|
+| Hundreds have their own words, and change before a following number | `250` | ಇನ್ನೂರ ಐವತ್ತು (ಇನ್ನೂರು → ಇನ್ನೂರ) |
+| Lakh and crore instead of million | `1,25,000` | ಒಂದು ಲಕ್ಷದ ಇಪ್ಪತ್ತೈದು ಸಾವಿರ |
+| Tens and units are joined with sandhi | `25` | ಇಪ್ಪತ್ತೈದು (ಇಪ್ಪತ್ತು + ಐದು) |
+| The case ending is joined to the number | `1906ರಲ್ಲಿ` | ಸಾವಿರದ ಒಂಬೈನೂರ ಆರರಲ್ಲಿ |
+| The dative changes its form | `100ಕ್ಕೆ` | ನೂರಕ್ಕೆ |
+| Ordinals | `4ನೇ` | ನಾಲ್ಕನೇ |
+| "And a half" is one word | `6:30ಕ್ಕೆ` | ಆರೂವರೆ ಗಂಟೆಗೆ |
+| Ranges use the ending "from" | `12-15` | ಹನ್ನೆರಡರಿಂದ ಹದಿನೈದು |
+
+It also corrects a common Kannada typing error: the digit zero `೦` typed in place of the anusvara `ಂ` (ಅ೦ಗ → ಅಂಗ).
+
 ### 4.2 Grapheme-to-phoneme (G2P)
 
 The G2P produces IPA-like phones, one token per phone.
@@ -137,12 +174,25 @@ The G2P produces IPA-like phones, one token per phone.
 |---|---|
 | A consonant carries the vowel `a` unless a vowel sign or virama follows | ಮರ → `m a r a` |
 | The virama removes the vowel, which also gives conjuncts and double consonants | ಎಡಕ್ಕೆ → `e ɖ a k k e` |
-| The anusvara becomes the nasal that matches the next consonant | ಬೆಂಗಳೂರು → `b e ŋ g a ɭ uː r u`, ಸಂಜೆ → `s a ɲ ɟ e` |
+| The anusvara becomes the nasal that matches the next consonant (table below) | ಬೆಂಗಳೂರು → `b e ŋ g a ɭ uː r u`, ಸಂಜೆ → `s a ɲ ɟ e` |
+| The vowel `ಋ` and its sign become `r u` | ಕೃಷಿ → `k r u ʂ i` |
 | The visarga becomes `h` | ದುಃಖ → `d u h kʰ a` |
 | Nukta letters give `z` and `f` | ಜ಼ೂ → `z uː` |
 | Spaces become a word boundary; `.`, `?` and `!` become a long pause and `,` a short one | `\|`, `.`, `,` |
 
-The vocabulary has **56 tokens**: 49 phones and 7 special tokens. It is generated from the G2P tables, so the two always match.
+**The anusvara rule** follows the five consonant groups (varga) of the Kannada alphabet:
+
+| Next consonant | Nasal | Example |
+|---|---|---|
+| ಕ ಖ ಗ ಘ (velar) | `ŋ` | ಬೆಂಗಳೂರು |
+| ಚ ಛ ಜ ಝ (palatal) | `ɲ` | ಸಂಜೆ → `s a ɲ ɟ e` |
+| ಟ ಠ ಡ ಢ (retroflex) | `ɳ` | ಹಂಡೆ → `h a ɳ ɖ e` |
+| ತ ಥ ದ ಧ (dental) | `n` | ಅಂದ → `a n d a` |
+| ಪ ಫ ಬ ಭ (labial) | `m` | ಕಂಬ → `k a m b a` |
+| Any other consonant, or the end of the word | `m` | ಸಿಂಹ → `s i m h a` |
+
+The vocabulary has **56 tokens**: 49 phones and 7 special tokens. It is generated from the G2P tables, so the two always match. The phone set follows the Kannada
+sound system: short and long vowels, separate dental and retroflex consonants, aspirated consonants, and `ɭ` for ಳ.
 
 ### 4.3 Examples
 
@@ -155,6 +205,29 @@ These are actual outputs of version 2.0.1.
 | 1906ರಲ್ಲಿ | ಸಾವಿರದ ಒಂಬೈನೂರ ಆರರಲ್ಲಿ | `s aː ʋ i r a d a \| o m b ai n uː r a \| aː r a r a l l i` |
 
 The rules have unit tests. Their accuracy is measured with gold sets that a native speaker verifies ([section 12](#12-limitations)).
+
+### 4.4 Kannada features in the training text
+
+Counted in the normalised text of the 1,859 training recordings (11,949 words):
+
+| Feature | Words that contain it |
+|---|---|
+| Long vowel (ಆ ಈ ಊ ಏ ಓ and their signs) | 54.7% |
+| Retroflex consonant (ಟ ಠ ಡ ಢ ಣ ಳ ಷ) | 33.9% |
+| Double consonant | 31.0% |
+| Conjunct of two different consonants | 29.7% |
+| Anusvara | 20.4% |
+| Aspirated consonant | 12.3% |
+| `ಋ` or its sign | 1.1% |
+| Visarga | 0.2% |
+
+One word in five has an anusvara. According to the rules, its 2,602 occurrences stand for five different sounds:
+
+| `n` | `m` | `ɳ` | `ŋ` | `ɲ` |
+|---|---|---|---|---|
+| 1,414 (54%) | 510 (20%) | 309 (12%) | 284 (11%) | 85 (3%) |
+
+A letter-only model must learn this choice from context. The rare cases, such as `ɲ` with 85 examples, are where explicit sounds should help most.
 
 ## 5. Model
 
@@ -190,6 +263,16 @@ Notation: *T* = number of MMS character tokens, *P* = number of phonemes, *d* = 
 
 $W$ is a linear layer from 256 to 192, and $\alpha$ is one learned number. Then $h'$ replaces $h$ as the input of the prior projection and of
 the duration predictor. Dropout is 0.1.
+
+**What each path can read.** The two paths do not cover the same signs. The MMS tokenizer drops every character that is not among its symbols; the G2P knows them:
+
+| Sign | Letter path (MMS) | Phoneme path (G2P) |
+|---|---|---|
+| Full stop and comma | Dropped | A long or a short pause |
+| Old letters ಱ and ೞ | Dropped | `r` and `ɻ` |
+| Nukta, as in ಫ಼ and ಜ಼ | Dropped, so the letter is read as ಫ or ಜ | `f` and `z` |
+
+The old letters and the nukta do not occur in the OpenSLR-79 transcripts used here, so in this corpus the difference consists of the pauses.
 
 **Why cross-attention?** Letters and phonemes have different lengths and no fixed one-to-one mapping. Cross-attention lets every letter
 find its own sounds, without a separate alignment step.
@@ -404,7 +487,16 @@ and figures. The speed (RTF) is measured with a separate script, `rtf.py`.
 MCD, pitch and speaking rate need the same speaker as the recording, so they are not reported for S0 and S0n. PESQ and STOI are not used, because
 synthetic and recorded speech are not time-aligned.
 
-Besides the test set, a **targeted set** of 156 difficult sentences is prepared. Only sentences verified by a native speaker are scored.
+Besides the test set, a **targeted set** of 156 sentences is prepared. It tests the difficulties of Kannada one by one, and its scores are reported per category:
+
+| Group | Categories (sentences) |
+|---|---|
+| Pronunciation | Conjuncts (15), double consonants (15), anusvara (10), long vowels (10), rare letters (10) |
+| Numbers in Kannada | Numbers (20), currency (16), percentages and decimals (10), dates (9), times (9), years (9), phone numbers (8) |
+| Foreign words | Acronyms and English words (15) |
+
+Only sentences verified by a native speaker are scored. The pronunciation group is the most direct test of the linguistic encoder. The numbers mainly test the normaliser, which S1 and
+S2 share.
 
 ### 9.3 Statistics
 
@@ -472,6 +564,10 @@ One seed per system gives an indication; three seeds show whether a difference i
 
 **Front-end**
 - The gold sets (147 normaliser rows, 300 words, 156 sentences) must be verified by a native speaker before the front-end accuracy can be measured.
+- The G2P gives the careful, formal reading of a word. Regional and everyday pronunciations, such as shortened vowels, are not modelled.
+- `ಫ` is always read as the aspirated `pʰ`, unless it is written with a nukta. Loanwords are usually written without one, so ಫೋನ್ becomes `pʰ oː n` although many speakers say `f`.
+- `f`, `z` and `ɻ` do not occur in the training text, so their phoneme embeddings are not trained.
+- Before ಶ, ಸ, ಹ, ಯ and ವ, the anusvara is always `m`. This is a simplification.
 - Questions have no intonation of their own: the MMS tokenizer drops `?`, and the G2P treats it like a full stop.
 - Known problems in version 2.0.1:
 
@@ -483,8 +579,10 @@ One seed per system gives an indication; three seeds show whether a difference i
 | `WhatsApp` | unchanged | Longer Latin words have no pronunciation: the G2P returns `<unk>` |
 
 **Method**
-- The G2P is a fixed function of the text. It does not add information that the letters lack; it makes the pronunciation *explicit*. With enough data, a
+- The G2P is a fixed function of the text. For Kannada words it does not add information that the letters lack; it makes the pronunciation *explicit*. With enough data, a
   model may learn the same rules by itself, so any benefit may shrink as the training data grows.
+- The phoneme path also carries pauses, which the MMS tokenizer drops. In training, 841 of 1,859 sentences end with a mark and 68 have one inside; in the test set, 101 and 10 of
+  219. S1, A1 and A4 do not see these marks, so a small part of a difference may come from pauses. Comparing sentences with and without marks shows how much.
 - The test speakers also occur in training. New speakers are outside the scope.
 - The linguistic encoder learns only through the KL loss, so its effect may be small or slow to appear.
 - The ablations have one seed each.
@@ -520,3 +618,4 @@ One seed per system gives an indication; three seeds show whether a difference i
 7. A. Fan, E. Grave, A. Joulin. *Reducing Transformer Depth on Demand with Structured Dropout* (LayerDrop). ICLR 2020.
 8. J. Kong, J. Kim, J. Bae. *HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis*. NeurIPS 2020.
 9. M. Morise, F. Yokomori, K. Ozawa. *WORLD: A Vocoder-Based High-Quality Speech Synthesis System for Real-Time Applications*. IEICE Transactions, 2016.
+10. A. Nzeyimana. [*Morpho-VITS: Variational Inference with Morphological Modeling for End-to-End Speech Synthesis of a Tonal Bantu Language*](https://arxiv.org/abs/2609.24310). arXiv:2609.24310, 2026.

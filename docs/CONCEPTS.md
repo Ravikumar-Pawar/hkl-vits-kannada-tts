@@ -48,8 +48,32 @@ The dot `ಂ` (anusvara) is always written in the same way, but it takes its sou
 | ಸಂಜೆ | `s a ɲ ɟ e` | `ɲ` |
 | ಬೆಂಗಳೂರು | `b e ŋ g a ɭ uː r u` | `ŋ` |
 
-A model that sees only letters must discover this from recordings. With many hours of speech it may succeed. We have 2.71 hours, so it
+This is common: in our training text, one word in five contains `ಂ`. A model that sees only letters must discover the rule from recordings. With many hours of speech it may succeed. We have 2.71 hours, so it
 could help to give it the rule directly. That is the idea this project tests.
+
+### Small differences change the meaning
+
+Kannada keeps many similar sounds apart. If the voice mixes them up, it says a different word:
+
+| Difference | One word | Another word |
+|---|---|---|
+| Short or long vowel | ಬೆಳೆ `b e ɭ e` (crop) | ಬೇಳೆ `b eː ɭ e` (dal) |
+| `l` or `ɭ`, with the tongue curled back | ಹಲ್ಲಿ `h a l l i` (lizard) | ಹಳ್ಳಿ `h a ɭ ɭ i` (village) |
+| Without or with a breath of air | ದನ `d a n a` (cattle) | ಧನ `dʰ a n a` (wealth) |
+
+Double consonants matter too: in ಹತ್ತು `h a t t u` (ten), the `t` is held longer. Our phoneme symbols keep all these differences.
+
+### Numbers follow Kannada grammar
+
+A number is not only a list of digit names. Its words change with what follows:
+
+| Written | Spoken | What happened |
+|---|---|---|
+| `250` | ಇನ್ನೂರ ಐವತ್ತು | ಇನ್ನೂರು becomes ಇನ್ನೂರ, because a number follows |
+| `1906ರಲ್ಲಿ` | ಸಾವಿರದ ಒಂಬೈನೂರ ಆರರಲ್ಲಿ | The ending ರಲ್ಲಿ ("in") joins the last word |
+| `6:30ಕ್ಕೆ` | ಆರೂವರೆ ಗಂಟೆಗೆ | "Six and a half" is one word |
+
+Written rules handle this before the text reaches any neural network.
 
 All sounds in this document are real outputs of the project's rules.
 
@@ -185,6 +209,7 @@ The other systems and all scores are explained in the [README keywords](../READM
 | Building on VITS is a shortcut | It is a design choice. It isolates the problem we study, because the speech generator is the same with and without the linguistic encoder |
 | The linguistic encoder makes numbers readable | The normaliser does that, and S1 has it too. The encoder adds the *sounds* and the matching |
 | If α moves away from 0, HKL works | It shows that the linguistic encoder is active. Only the comparison with S1 shows whether it helps |
+| The model works for any language | The rules, sound symbols, pretrained weights, recordings and tests are all for Kannada. Our results say nothing about other languages |
 | Combining letters and sounds is new | Others have done it. Our combination and the controlled test for Kannada are the contribution |
 
 ## 8. What to read next

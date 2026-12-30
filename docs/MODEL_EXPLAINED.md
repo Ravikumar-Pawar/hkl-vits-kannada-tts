@@ -203,14 +203,16 @@ All frames are generated at once, not one after another, which is why this kind 
 
 ### 3.9 Why explicit pronunciation can help
 
-The phonemes are a fixed function of the letters, $q = G(x)$, where $G$ is the G2P. For the speech $y$, they therefore carry no additional information:
+For Kannada words written with the letters MMS knows, the phonemes are a fixed function of the letters, $q = G(x)$, where $G$ is the G2P. For the speech $y$, they therefore carry no
+additional information:
 
 $$I(y; x, q) = I(y; x)$$
 
-The benefit has to come from **how easily the model can use the information**. There are three theoretical reasons:
+The exception is what the MMS tokenizer drops, mainly pause marks ([technical documentation, section 5.2](TECHNICAL_DOCUMENTATION.md#52-kannada-linguistic-encoder)). For
+pronunciation, the benefit has to come from **how easily the model can use the information**. There are three theoretical reasons:
 
 1. **The rule does not have to be learned.** Without $G$, the network must approximate it from examples. For the anusvara, it has to learn a function of the letter *and* its
-   right neighbour. With $G$, the result is already a symbol: `ŋ` in ಬೆಂಗಳೂರು, `ɲ` in ಸಂಜೆ.
+   right neighbour. With $G$, the result is already a symbol: `ŋ` in ಬೆಂಗಳೂರು, `ɲ` in ಸಂಜೆ. The training text has 1,414 examples of `ಂ` as `n`, but only 85 as `ɲ`.
 2. **Examples are shared.** The sound `m` is written as ಮ and, before `b`, as `ಂ`. As a phoneme it is one symbol with one embedding, so both spellings train the same
    parameters. This matters most for rare letter combinations.
 3. **The search space is smaller.** The rules act as an *inductive bias*: they favour solutions that agree with Kannada phonology.
@@ -298,6 +300,9 @@ HKL-VITS is a small model for a setting with little data. It is designed to use 
 | Property | HKL-VITS | Why it matters |
 |---|---|---|
 | Explicit Kannada pronunciation | Rules feed a separate phoneme encoder | Rules can be read, checked and corrected |
+| Kannada phone set | 49 phones with vowel length, retroflex and aspirated sounds | Sounds that change the meaning of Kannada words stay apart |
+| Kannada number grammar | Lakh and crore, sandhi, case endings and "and a half" forms | Numbers are spoken as Kannada words, not as digit names |
+| Kannada test sentences | 156 sentences in 13 categories | Shows which Kannada difficulty improves, not only an average |
 | Builds on VITS | The new encoder is added through a gate that starts at 0 | The work goes into the linguistic model, and training is stable |
 | Measurable | α can be set to 0 after training | Shows whether the trained model relies on the linguistic encoder |
 | Controlled experiment | S1 has the same data, settings, seeds and clip order | Other causes of a difference are kept small; several seeds show how much is chance |
