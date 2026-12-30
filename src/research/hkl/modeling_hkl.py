@@ -197,6 +197,23 @@ class HKLVitsTextEncoder(VitsTextEncoder):
         self._hkl_inputs: dict[str, Optional[torch.Tensor]] = {}
         self.last_hidden_prime: Optional[torch.Tensor] = None
         self.last_stats: dict[str, float] = {}
+        self.backbone_frozen = False
+
+    def backbone_parameters(self):
+        return [p for n, p in self.named_parameters() if not n.startswith("hkl.")]
+
+    def freeze_backbone(self) -> None:
+        """Keep the pretrained MMS text encoder exactly as it is; the HKL encoder still trains."""
+        for p in self.backbone_parameters():
+            p.requires_grad_(False)
+        self.backbone_frozen = True
+        self.train(self.training)
+
+    def train(self, mode: bool = True):
+        super().train(mode)
+        if self.backbone_frozen:          # no dropout in frozen layers
+            self.encoder.eval()
+        return self
 
     def set_hkl_inputs(self, phoneme_ids=None, phoneme_attention_mask=None) -> None:
         self._hkl_inputs = {"phoneme_ids": phoneme_ids, "phoneme_attention_mask": phoneme_attention_mask}

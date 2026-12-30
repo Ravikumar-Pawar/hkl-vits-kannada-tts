@@ -77,6 +77,8 @@ class ModelArguments:
     speaker_embedding_size: int = 256
     override_speaker_embeddings: bool = True
     hkl_lr_multiplier: float = field(default=5.0, metadata={"help": "LR multiplier for the HKL branch + prosody head"})
+    text_encoder_lr_multiplier: float = field(default=1.0, metadata={"help": "LR multiplier for the MMS text encoder; 0 = frozen"})
+    speaker_lr_multiplier: float = field(default=1.0, metadata={"help": "LR multiplier for the new speaker embedding + conditioning layers"})
     layerdrop: float = field(default=0.0, metadata={"help": "chance to skip a whole text-encoder layer in a training step. "
                                                     "The MMS config has 0.1, which makes the KL loss jump; VITS itself has none"})
     # HKL: every hkl_* field of HKLVitsConfig can be set here (see HKL_DEFAULTS)
@@ -132,6 +134,8 @@ class VITSTrainingArguments(TrainingArguments):
     weight_disc: float = 3.0
     weight_gen: float = 1.0
     weight_fmaps: float = 1.0
+    val_cer: bool = field(default=False, metadata={"help": "also speak the validation sentences and measure CER with the MMS recogniser"})
+    weight_val_cer: float = field(default=20.0, metadata={"help": "weight of the validation CER (0..1) in val_loss_select"})
     project_name: str = "hkl_vits"
 
 
@@ -371,6 +375,22 @@ def keep_random_state():
         np.random.set_state(state)
 
 
+def generator_param_groups(model, lr: float, hkl_mult: float, text_mult: float, speaker_mult: float) -> list[dict]:
+    """Trainable generator parameters, each in exactly one group with its own learning rate."""
+    named = {"hkl": (model.hkl_parameters(), hkl_mult), "speaker": (model.speaker_parameters(), speaker_mult),
+             "text_encoder": (model.text_encoder.backbone_parameters(), text_mult)}
+    groups, taken = [], set()
+    for name, (params, mult) in named.items():
+        params = [p for p in params if p.requires_grad]
+        taken.update(id(p) for p in params)
+        if params:
+            groups.append({"params": params, "lr": lr * mult, "name": name})
+    rest = [p for p in model.parameters() if p.requires_grad and id(p) not in taken]
+    if rest:
+        groups.insert(0, {"params": rest, "lr": lr, "name": "backbone"})
+    return groups
+
+
 def export_inference_checkpoint(model, discriminator, out_dir: Path, extra: dict) -> None:
     """Save a weight-norm-free copy of the generator (+discriminator) that from_pretrained() can load.
 
@@ -550,6 +570,9 @@ def main() -> None:
     if config.hkl_freeze_backbone:
         model.freeze_backbone()
         logger.info("Backbone frozen; only HKL and speaker-conditioning parameters train (A6 setting)")
+    if model_args.text_encoder_lr_multiplier == 0:
+        model.text_encoder.freeze_backbone()
+        logger.info("MMS text encoder frozen")
 
     if training_args.gradient_checkpointing:
         model.gradient_checkpointing_enable()
@@ -625,13 +648,9 @@ def main() -> None:
 
     # HKL: parameter groups
     hkl_params = [p for p in model.hkl_parameters() if p.requires_grad]
-    hkl_ids = {id(p) for p in hkl_params}
-    backbone_params = [p for p in model.parameters() if p.requires_grad and id(p) not in hkl_ids]
-    groups = []
-    if backbone_params:
-        groups.append({"params": backbone_params, "lr": training_args.learning_rate, "name": "backbone"})
-    if hkl_params:
-        groups.append({"params": hkl_params, "lr": training_args.learning_rate * model_args.hkl_lr_multiplier, "name": "hkl"})
+    groups = generator_param_groups(model, training_args.learning_rate, model_args.hkl_lr_multiplier,
+                                    model_args.text_encoder_lr_multiplier, model_args.speaker_lr_multiplier)
+    logger.info("learning rates: %s", {g["name"]: (g["lr"], sum(p.numel() for p in g["params"])) for g in groups})
     gen_optimizer = torch.optim.AdamW(groups, training_args.learning_rate,
                                       betas=[training_args.adam_beta1, training_args.adam_beta2], eps=training_args.adam_epsilon)
     disc_optimizer = torch.optim.AdamW(discriminator.parameters(), training_args.learning_rate,
@@ -707,6 +726,35 @@ def main() -> None:
         return None
 
     # ---------------------------------------------------------------- validation
+    recogniser = None
+
+    def validation_cer() -> float:
+        """Corpus CER of the spoken validation sentences, same recogniser and scoring as the final evaluation."""
+        nonlocal recogniser
+        from research.eval.asr_cer import MMSASR, edit_counts
+        from research.eval.common import text_for_scoring
+
+        if recogniser is None:
+            recogniser = MMSASR(device=str(accelerator.device))
+        columns = [c for c in ("input_ids", "phoneme_ids", "speaker_id", "normalized_text") if c in eval_dataset.column_names]
+        wavs, refs = [], []
+        for i, ex in enumerate(eval_dataset.select_columns(columns)):
+            ids = torch.tensor([ex["input_ids"]], device=accelerator.device)
+            pid = torch.tensor([ex["phoneme_ids"]], device=accelerator.device)
+            spk = torch.tensor([ex["speaker_id"]], device=accelerator.device) if "speaker_id" in ex else None
+            torch.manual_seed(1234 + i)
+            wav = unwrapped(input_ids=ids, attention_mask=torch.ones_like(ids), speaker_id=spk,
+                            phoneme_ids=pid, phoneme_attention_mask=pid.ne(0).long()).waveform[0]
+            wavs.append(wav.float().cpu().numpy()); refs.append(text_for_scoring(ex["normalized_text"]))
+        edits = chars = 0
+        order = sorted(range(len(wavs)), key=lambda i: len(wavs[i]))
+        for s in range(0, len(order), 8):
+            idx = order[s: s + 8]
+            for i, hyp in zip(idx, recogniser.transcribe([wavs[i] for i in idx])):
+                n_chars, n_edits, _, _ = edit_counts(refs[i], text_for_scoring(hyp))
+                chars += n_chars; edits += n_edits
+        return edits / max(chars, 1)
+
     def run_validation(step: int) -> dict:
         # Same noise at every validation (comparable steps/runs) without disturbing the training RNG.
         with keep_random_state(), torch.no_grad():
@@ -748,6 +796,9 @@ def main() -> None:
                                   + training_args.weight_kl * res["val_loss_kl"]
                                   + training_args.weight_duration * res["val_loss_duration"])
         res.update(unwrapped.hkl_stats())
+        if training_args.val_cer:
+            res["val_cer"] = validation_cer()
+            res["val_loss_select"] += training_args.weight_val_cer * res["val_cer"]
         res["step"] = step
         model.train()
         return res
@@ -778,6 +829,11 @@ def main() -> None:
         unwrapped.train()
 
     # ---------------------------------------------------------------- train loop
+    if training_args.val_cer and global_step == 0:  # starting point, before any training
+        res = run_validation(0)
+        if accelerator.is_main_process:
+            val_csv.log(res)
+            logger.info("validation @0: %s", {k: round(v, 5) for k, v in res.items() if isinstance(v, float)})
     progress = tqdm(range(training_args.max_steps), initial=global_step, desc="steps", disable=not accelerator.is_local_main_process)
     model.train()
     done = False

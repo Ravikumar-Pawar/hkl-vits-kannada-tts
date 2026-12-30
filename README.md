@@ -293,6 +293,7 @@ command again and it continues from the last checkpoint.
 | Command | Trains | Evaluates |
 |---|---|---|
 | `bash train_model.sh pilot` | S1 and S2, 800 steps | Recordings, S0n, S1, S2, S2-alpha0 |
+| `bash train_model.sh trial` | 4 runs of 600 steps with different training settings | CER on the validation recordings |
 | `bash train_model.sh` | S1 and S2 with seed 1, 6,000 steps | Recordings, S0n, S1, S2, S2-alpha0 |
 | `bash train_model.sh all` | 10 runs: S1 and S2 with 3 seeds, A1, A3, A4, A6 | Recordings and all systems |
 

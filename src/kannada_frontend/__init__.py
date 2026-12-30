@@ -15,6 +15,6 @@ from .g2p import KannadaG2P
 from .normalizer import KannadaNormalizer
 from .phonemes import PhonemeTokenizer, build_phoneme_inventory
 
-FRONTEND_VERSION = "2.0.1"
+FRONTEND_VERSION = "2.0.2"
 
 __all__ = ["KannadaNormalizer", "KannadaG2P", "PhonemeTokenizer", "build_phoneme_inventory", "FRONTEND_VERSION"]

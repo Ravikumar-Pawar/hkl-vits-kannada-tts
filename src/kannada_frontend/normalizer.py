@@ -97,18 +97,23 @@ _NUM = r"\d{1,3}(?:,\d{2,3})+|\d+"          # grouped (Indian or Western) or pla
 _CUR_SYM = r"(?:₹|\$|€|£|ರೂ\.?)"
 # Case/ordinal suffixes that writers often separate from the number with a space
 # ("1622 ಕ್ಕೆ", "2015 ರ ವರೆಗೆ", "12 ರಿಂದ 15") but that are spoken attached.
+_MAGNITUDES = "ಸಾವಿರ|ಲಕ್ಷ|ಕೋಟಿ"
 _SEP_SUFFIXES = "|".join(["ರಂದು", "ರಲ್ಲಿ", "ರಲ್ಲೂ", "ರಿಂದ", "ರವರೆಗೆ", "ರಷ್ಟು", "ರನ್ನು", "ಕ್ಕಿಂತ", "ಕ್ಕೂ", "ಕ್ಕೆ",
                            "ನೆಯ", "ನೇ", "ನೆ", "ಅನ್ನು", "ನ್ನು", "ರ"])
+_MONEY_SUFFIXES = f"{_SEP_SUFFIXES}|ರಂತೆ|ಗಳ|ಗೆ"
+_PERCENT_ABBR_RE = re.compile(rf"(?<![{_KN}])ಶೇ\.?\s*(?=\d)")   # ಶೇ.50, ಶೇ 50
 
 NUMERIC_RE = re.compile(
     rf"""
-    (?P<currency>(?P<cur_sym>{_CUR_SYM})\s*(?P<cur_num>{_NUM})(?:\.(?P<cur_frac>\d{{1,2}}))?)
+    (?P<currency>(?P<cur_sym>{_CUR_SYM})\s*(?P<cur_num>{_NUM})(?:\.(?P<cur_frac>\d{{1,2}}))?
+        (?:\s*(?P<cur_mag>{_MAGNITUDES})(?=ಕ್ಕೆ|ದಷ್ಟು|[^{_KN}]|$))?
+        (?:(?P<cur_suf>{_MONEY_SUFFIXES}|ದಷ್ಟು)(?![{_KN}]))?)
   | (?P<cur_after>(?P<ca_num>{_NUM})(?:\.(?P<ca_frac>\d{{1,2}}))?\s*(?P<ca_sym>₹|ರೂ\.|ರೂ(?![{_KN}])))
   | (?P<phone>(?<![\d,.])(?P<ph>(?:\+91[\s-]?)?(?:0\d{{1,4}}|1800|[6-9]\d{{1,4}})(?:[\s-]\d{{2,5}}){{1,3}})(?![\d,.]\d)(?:\s(?P<ph_suf>ಗೆ|ಕ್ಕೆ|ಅನ್ನು|ನ್ನು)(?![\u0c80-\u0cff]))?)
   | (?P<date>(?<!\d)(?P<d_day>\d{{1,2}})[/\-.](?P<d_mon>\d{{1,2}})[/\-.](?P<d_year>\d{{4}}|\d{{2}})(?!\d)(?:\s?(?P<d_suf>ರಂದು|{_SEP_SUFFIXES})(?![ಀ-೿]))?)
   | (?P<time>(?<!\d)(?P<t_h>\d{{1,2}}):(?P<t_m>\d{{2}})(?::\d{{2}})?(?:\s*(?P<t_ampm>[AaPp]\.?[Mm]\.?))?(?:\s?(?P<t_suf>ಕ್ಕೆ|ಗೆ))?(?![\wಀ-೿]))
   | (?P<time_ampm>(?<!\d)(?P<ta_h>\d{{1,2}})\s*(?P<ta_ampm>[AaPp]\.?[Mm]\.?)(?:\s?(?P<ta_suf>ಕ್ಕೆ|ಗೆ))?(?![\wಀ-೿]))
-  | (?P<percent>(?P<p_num>{_NUM})(?:\.(?P<p_frac>\d+))?\s*%)
+  | (?P<percent>(?P<p_num>{_NUM})(?:\.(?P<p_frac>\d+))?\s*%(?:(?P<p_suf>{_SEP_SUFFIXES})(?![{_KN}]))?)
   | (?P<mixed>(?<!\d)(?P<m_int>\d+)\s+(?P<m_num>\d)/(?P<m_den>\d{{1,2}})(?!\d))
   | (?P<fraction>(?<!\d)(?P<f_num>\d{{1,2}})/(?P<f_den>\d{{1,2}})(?!\d))
   | (?P<range>(?<![\d.])(?P<r_a>\d+)\s*-\s*(?P<r_b>\d+)(?![\d.]))
@@ -180,6 +185,7 @@ class KannadaNormalizer:
         return _WS_RE.sub(" ", t).strip()
 
     def _stage_abbreviations(self, t: str) -> str:
+        t = _PERCENT_ABBR_RE.sub("ಶೇಕಡಾ ", t)
         out = []
         for tok in t.split(" "):
             core, trail = tok, ""
@@ -241,7 +247,7 @@ class KannadaNormalizer:
         kind = m.lastgroup
         g = m.groupdict()
         if kind == "currency":
-            return self._currency(g["cur_sym"], g["cur_num"], g["cur_frac"])
+            return self._currency(g["cur_sym"], g["cur_num"], g["cur_frac"], g["cur_mag"], g["cur_suf"])
         if kind == "cur_after":
             return self._currency(g["ca_sym"], g["ca_num"], g["ca_frac"])
         if kind == "phone":
@@ -261,7 +267,7 @@ class KannadaNormalizer:
             return self._time(g["ta_h"], "00", g["ta_ampm"], g["ta_suf"])
         if kind == "percent":
             num = self._int_or_decimal(g["p_num"], g["p_frac"])
-            return f" ಶೇಕಡಾ {num} "
+            return f" ಶೇಕಡಾ {N.with_suffix(num, g['p_suf'] or '')} "
         if kind == "mixed":
             if g["m_num"] == "1" and g["m_den"] == "2":
                 return " " + N.and_a_half(int(g["m_int"])) + " "
@@ -307,13 +313,35 @@ class KannadaNormalizer:
             return N.digits(d)
         return self._cardinal(raw)
 
-    def _currency(self, sym: str, num: str, frac: str | None) -> str:
+    def _currency(self, sym: str, num: str, frac: str | None, magnitude: str | None = None, suffix: str | None = None) -> str:
         key = "ರೂ" if sym.startswith("ರೂ") else sym
         major = CURRENCY[key]
+        if magnitude:  # ₹5 ಲಕ್ಷ -> ಐದು ಲಕ್ಷ ರೂಪಾಯಿ, ₹2.5 ಕೋಟಿ -> ಎರಡೂವರೆ ಕೋಟಿ ರೂಪಾಯಿ
+            whole = self._digits_of(num)
+            count = N.and_a_half(int(whole)) if frac == "5" and int(whole) else self._int_or_decimal(num, frac)
+            return f" {self._money_suffix(f'{count} {magnitude} {major}', suffix)} "
         words = f"{self._cardinal(num)} {major}"
+        if suffix and not (frac and int(frac) > 0):
+            return f" {self._money_suffix(words, suffix)} "
         if frac and int(frac) > 0:
             words += f" {N.cardinal(int(frac.ljust(2, '0')))} {CURRENCY_MINOR[key]}"
         return f" {words} "
+
+    @staticmethod
+    def _money_suffix(words: str, suffix: str | None) -> str:
+        """ರೂಪಾಯಿ + ಕ್ಕೆ -> ರೂಪಾಯಿಗೆ, ರೂಪಾಯಿ + ರಲ್ಲಿ -> ರೂಪಾಯಿಯಲ್ಲಿ."""
+        if not suffix:
+            return words
+        if words.endswith("ರೂಪಾಯಿ"):
+            if suffix in ("ಕ್ಕೆ", "ಕ್ಕೂ", "ಕ್ಕಿಂತ"):
+                suffix = {"ಕ್ಕೆ": "ಗೆ", "ಕ್ಕೂ": "ಗೂ", "ಕ್ಕಿಂತ": "ಗಿಂತ"}[suffix]
+            elif suffix == "ಅನ್ನು":
+                suffix = "ಯನ್ನು"
+            elif suffix[0] in "ರದ" and suffix != "ರವರೆಗೆ":
+                suffix = "ಯ" + suffix[1:]
+            elif suffix == "ರವರೆಗೆ":
+                suffix = "ವರೆಗೆ"
+        return words + suffix
 
     def _date(self, day: str, mon: str, year: str) -> str:
         d, mo = int(day), int(mon)

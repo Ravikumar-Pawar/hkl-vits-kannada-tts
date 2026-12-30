@@ -6,7 +6,7 @@
 |---|---|
 | Base model | `facebook/mms-tts-kan` (MMS, VITS architecture) |
 | Corpus | OpenSLR-79 Kannada, 36 male speakers, 2.71 h for training |
-| Front-end version | 2.0.1 |
+| Front-end version | 2.0.2 |
 
 ## Abstract
 
@@ -197,12 +197,13 @@ sound system: short and long vowels, separate dental and retroflex consonants, a
 
 ### 4.3 Examples
 
-These are actual outputs of version 2.0.1.
+These are actual outputs of version 2.0.2.
 
 | Input | Normalised | Phones |
 |---|---|---|
 | ಮನೆ 5 ಇದೆ | ಮನೆ ಐದು ಇದೆ | `m a n e \| ai d u \| i d e` |
 | ಈ ಪುಸ್ತಕದ ಬೆಲೆ ₹250. | ಈ ಪುಸ್ತಕದ ಬೆಲೆ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ. | `iː \| p u s t a k a d a \| b e l e \| i n n uː r a \| ai ʋ a t t u \| r uː p aː j i .` |
+| ₹5 ಲಕ್ಷ | ಐದು ಲಕ್ಷ ರೂಪಾಯಿ | `ai d u \| l a k ʂ a \| r uː p aː j i` |
 | 1906ರಲ್ಲಿ | ಸಾವಿರದ ಒಂಬೈನೂರ ಆರರಲ್ಲಿ | `s aː ʋ i r a d a \| o m b ai n uː r a \| aː r a r a l l i` |
 
 The rules have unit tests. Their accuracy is measured with gold sets that a native speaker verifies ([section 12](#12-limitations)).
@@ -573,14 +574,7 @@ One seed per system gives an indication; three seeds show whether a difference i
 - `f`, `z` and `ɻ` do not occur in the training text, so their phoneme embeddings are not trained.
 - Before ಶ, ಸ, ಹ, ಯ and ವ, the anusvara is always `m`. This is a simplification.
 - Questions have no intonation of their own: the MMS tokenizer drops `?`, and the G2P treats it like a full stop.
-- Known problems in version 2.0.1:
-
-| Input | Current output | Problem |
-|---|---|---|
-| `₹5 ಲಕ್ಷ` | ಐದು ರೂಪಾಯಿ ಲಕ್ಷ | Wrong word order |
-| `₹250ಕ್ಕೆ` | ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ ಕ್ಕೆ | The case suffix is detached |
-| `ಶೇ.50` | ಶೇ. ಐವತ್ತು | The abbreviation is not expanded, and a pause is added |
-| `WhatsApp` | unchanged | Longer Latin words have no pronunciation: the G2P returns `<unk>` |
+- Longer words in Latin letters, such as `WhatsApp`, have no pronunciation unless they are in the small loanword list: the G2P returns `<unk>`.
 
 **Method**
 - The G2P is a fixed function of the text. For Kannada words it does not add information that the letters lack; it makes the pronunciation *explicit*. With enough data, a

@@ -3,6 +3,7 @@
 #
 #   bash train_model.sh            # full training of S1 (without HKL) and S2 (with HKL), 6,000 steps each
 #   bash train_model.sh pilot      # the same two systems for only 800 steps, to check everything first
+#   bash train_model.sh trial      # 4 runs of 600 steps that compare training settings by validation CER
 #   bash train_model.sh all        # the complete research plan: S1 and S2 with 3 seeds, and 4 ablations (10 runs)
 #
 # If it stops for any reason, run the same command again: it continues from the last checkpoint (every 1,000 steps;
@@ -21,10 +22,11 @@ CONFIGS=src/research/configs
 
 case "$MODE" in
   pilot) NAMES="pilot_S1_$DATE pilot_S2_$DATE"; S1=pilot_S1_$DATE; S2=pilot_S2_$DATE; ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0" ;;
+  trial) NAMES="trial_S1_frozen trial_S2_frozen trial_S1_slow trial_S1_fastspeaker" ;;
   main)  NAMES="S1_s1_$DATE S2_s1_$DATE";       S1=S1_s1_$DATE;    S2=S2_s1_$DATE;    ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0" ;;
   all)   NAMES=$(cd "$CONFIGS" && ls S1_s*_$DATE.json S2_s*_$DATE.json A*_$DATE.json | sed 's/\.json$//' | tr '\n' ' ')
          S1=S1_s1_$DATE; S2=S2_s1_$DATE; ONLY="" ;;
-  *) echo "usage: bash train_model.sh [pilot|main|all]"; exit 1 ;;
+  *) echo "usage: bash train_model.sh [pilot|trial|main|all]"; exit 1 ;;
 esac
 say() { printf '\n===== [%s] %s\n' "$(date '+%F %T')" "$*"; }
 
@@ -80,6 +82,23 @@ if failed:
         print(log.read_text(encoding="utf-8", errors="replace").replace("\r", "\n")[-3000:] if log.exists() else "missing; see train_launcher.log")
     sys.exit("\nFAILED: " + ", ".join(failed) + ". Fix the cause and run the same command again.")
 EOF
+
+if [ "$MODE" = trial ]; then        # no test-set evaluation: settings are chosen on the validation sentences only
+  python - "$OUT_DIR/train_results_trial" $NAMES <<'EOF'
+import csv, pathlib, shutil, sys, tempfile
+target, names = sys.argv[1], sys.argv[2:]
+print("\n===== RESULT: validation CER in % (lower is better) and KL loss; step 0 = before training")
+with tempfile.TemporaryDirectory() as tmp:
+    for n in names:
+        run = pathlib.Path("results/runs", n)
+        rows = list(csv.DictReader(open(run / "val_log.csv", encoding="utf-8")))
+        print(f"{n:22s}", "  ".join(f"step {r['step']}: {100 * float(r['val_cer']):.1f} (KL {float(r['val_loss_kl']):.2f})" for r in rows))
+        shutil.copytree(run, pathlib.Path(tmp, n), ignore=shutil.ignore_patterns("checkpoint-*", "*.safetensors", "runs"))
+    print("packed:", shutil.make_archive(target, "zip", tmp))
+EOF
+  say "done"
+  exit 0
+fi
 
 # models for speaking (without the discriminator, which only training needs), samples, logs and tables
 pack() {

@@ -69,13 +69,14 @@ def make_model(folder: Path) -> None:
     HKLVitsModelForPreTraining(config).save_pretrained(folder)
 
 
-def train(tmp: Path, name: str, steps: int, resume: bool = False) -> str:
+def train(tmp: Path, name: str, steps: int, resume: bool = False, **settings) -> str:
     cfg = dict(model_name_or_path=str(tmp / "model"), dataset_dir=str(tmp / "data"), output_dir=str(tmp / name), run_id=name,
                override_speaker_embeddings=True, speaker_embedding_size=16, do_train=True, do_eval=True, max_steps=steps,
                per_device_train_batch_size=2, per_device_eval_batch_size=2, group_by_length=True, learning_rate=1e-3,
                logging_steps=1, eval_steps=2, save_steps=2, num_val_samples_to_save=1, report_to=[], seed=1, lr_decay=0.5,
                hkl_enabled=True, hkl_hidden=16, hkl_grapheme_layers=1, hkl_heads=2, use_cpu=True,
                full_generation_sample_text="ನಮಸ್ಕಾರ ಕನ್ನಡ", overwrite_output_dir=False)
+    cfg.update(settings)
     if resume:
         cfg["resume_from_checkpoint"] = "latest"
     path = tmp / f"{name}_{steps}.json"
@@ -130,3 +131,38 @@ def test_clip_order_depends_only_on_seed_and_epoch():
     s.set_epoch(1)
     assert list(s) != first
     assert list(EpochSampler(8, seed=2, batch_size=2, lengths=lengths)) != first
+
+
+def test_frozen_text_encoder_stays_the_same_while_the_rest_trains(tmp_path):
+    from safetensors.torch import load_file
+
+    make_dataset(tmp_path / "data")
+    make_model(tmp_path / "model")
+    out = train(tmp_path, "frozen", 2, text_encoder_lr_multiplier=0.0, speaker_lr_multiplier=10.0)
+    assert "MMS text encoder frozen" in out
+    before = load_file(tmp_path / "model" / "model.safetensors")
+    after = load_file(tmp_path / "frozen" / "last" / "model.safetensors")
+    text = [k for k in before if k.startswith("text_encoder.") and ".hkl." not in k]
+    assert text and all(torch.equal(before[k], after[k]) for k in text)
+    assert not torch.equal(before["decoder.conv_pre.weight"], after["decoder.conv_pre.weight"])
+    assert float(after["text_encoder.hkl.alpha"]) != 0
+
+
+def test_every_trainable_parameter_is_in_exactly_one_group(tmp_path):
+    from research.hkl.modeling_hkl import HKLVitsModelForPreTraining
+    from research.hkl.train_hkl import generator_param_groups
+
+    make_model(tmp_path / "model")
+    model = HKLVitsModelForPreTraining.from_pretrained(tmp_path / "model", hkl_enabled=True)
+    model.resize_speaker_embeddings(4, 16)
+    for frozen in (False, True):
+        if frozen:
+            model.text_encoder.freeze_backbone()
+            model.train()
+            assert not model.text_encoder.encoder.training and model.text_encoder.hkl.training
+        groups = generator_param_groups(model, 1e-3, 5.0, 0.1, 10.0)
+        ids = [id(p) for g in groups for p in g["params"]]
+        assert len(ids) == len(set(ids)) and set(ids) == {id(p) for p in model.parameters() if p.requires_grad}
+        lrs = {g["name"]: g["lr"] for g in groups}
+        assert lrs["speaker"] == pytest.approx(1e-2) and lrs["hkl"] == pytest.approx(5e-3)
+        assert ("text_encoder" in lrs) != frozen

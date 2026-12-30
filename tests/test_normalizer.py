@@ -161,3 +161,15 @@ def test_verbose_trace_has_all_stages():
 def test_keep_punctuation_option():
     n = KannadaNormalizer(keep_punctuation="")
     assert n.normalize("ಹೌದು, ಇಲ್ಲ.") == "ಹೌದು ಇಲ್ಲ"
+
+
+@pytest.mark.parametrize("raw,want", [
+    ("₹5 ಲಕ್ಷ", "ಐದು ಲಕ್ಷ ರೂಪಾಯಿ"),
+    ("₹2.5 ಕೋಟಿ", "ಎರಡೂವರೆ ಕೋಟಿ ರೂಪಾಯಿ"),
+    ("₹250ಕ್ಕೆ", "ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿಗೆ"),
+    ("₹5 ಲಕ್ಷಕ್ಕೆ", "ಐದು ಲಕ್ಷ ರೂಪಾಯಿಗೆ"),
+    ("ಶೇ.50", "ಶೇಕಡಾ ಐವತ್ತು"),
+    ("50%ರಷ್ಟು", "ಶೇಕಡಾ ಐವತ್ತರಷ್ಟು"),
+])
+def test_money_and_percent_with_magnitude_or_suffix(raw, want):
+    assert norm.normalize(raw) == want

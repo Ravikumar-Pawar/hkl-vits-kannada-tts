@@ -12,6 +12,7 @@ Systems (PLAN §P1.5):
 
 Usage:
     python src/research/configs/make_configs.py [--date 20261124] [--prosody] [--pilot]
+    python src/research/configs/make_configs.py --trial          # 4 short runs that compare training settings
     python src/research/configs/make_configs.py --dataset syspin_kn_m --pilot --max_steps 40000
 Writes src/research/configs/<run_id>.json with output_dir results/runs/<run_id>.
 With --dataset (or HKL_DATASET) the configs go to src/research/configs/<dataset>/, train on
@@ -42,6 +43,13 @@ SYSTEMS = {
     "A6": dict(hkl_enabled=True, hkl_inject="embedding", hkl_freeze_backbone=True),
 }
 SEEDS = {"S1": [1, 2, 3], "S2": [1, 2, 3], "A1": [1], "A2": [1], "A3": [1], "A4": [1], "A6": [1]}
+# Short runs that compare ways to protect the pretrained text encoder (system switches, training settings).
+TRIALS = {
+    "S1_frozen": ("S1", dict(text_encoder_lr_multiplier=0.0, speaker_lr_multiplier=10.0)),
+    "S2_frozen": ("S2", dict(text_encoder_lr_multiplier=0.0, speaker_lr_multiplier=10.0)),
+    "S1_slow": ("S1", dict(text_encoder_lr_multiplier=0.1, speaker_lr_multiplier=10.0)),
+    "S1_fastspeaker": ("S1", dict(text_encoder_lr_multiplier=1.0, speaker_lr_multiplier=10.0)),
+}
 
 
 def main() -> None:
@@ -49,6 +57,7 @@ def main() -> None:
     ap.add_argument("--date", default=time.strftime("%Y%m%d"))
     ap.add_argument("--prosody", action="store_true", help="S2 (and A1/A3/A4) use the prosody auxiliary loss; A2 = without it")
     ap.add_argument("--pilot", action="store_true", help="also write short pilot configs (P1.9a/b)")
+    ap.add_argument("--trial", action="store_true", help="write only the short trial_* configs that compare training settings")
     ap.add_argument("--max_steps", type=int, default=None)
     ap.add_argument("--dataset", default=DATASET, help="dataset made by build_dataset.py (default: HKL_DATASET or openslr79)")
     args = ap.parse_args()
@@ -70,6 +79,14 @@ def main() -> None:
         per_epoch = n_train / (base["per_device_train_batch_size"] * base["gradient_accumulation_steps"])
         print(f"{n_train} training clips = {per_epoch:.0f} steps per epoch; max_steps {base['max_steps']} = "
               f"{base['max_steps'] / per_epoch:.1f} epochs (change with --max_steps)")
+    if args.trial:
+        for name, (system, settings) in TRIALS.items():
+            run_id = f"trial_{name}"
+            cfg = {**base, **SYSTEMS[system], **settings, "val_cer": True, "seed": 1, "max_steps": args.max_steps or 600,
+                   "eval_steps": 200, "save_steps": 300, "save_total_limit": 1, "run_id": run_id, "output_dir": f"{runs}/{run_id}", "project_name": "hkl_vits"}
+            (out_dir / f"{run_id}.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"{run_id}.json")
+        return
     written = []
     for system, overrides in SYSTEMS.items():
         if system == "A2" and not args.prosody:
