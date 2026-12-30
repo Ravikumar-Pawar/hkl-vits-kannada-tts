@@ -57,7 +57,7 @@ To write one sentence to a WAV file instead (`outputs/demo/text.wav`):
 
 ```bash
 python src/research/hkl/synthesize.py --mms facebook/mms-tts-kan --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo      # baseline S0n
-python src/research/hkl/synthesize.py --ckpt model/S2_s1_20261112/best --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo  # a trained model
+python src/research/hkl/synthesize.py --ckpt model --text "ನಮಸ್ಕಾರ" --out_dir outputs/demo                          # a trained model
 ```
 
 ## Documents, in reading order
@@ -304,18 +304,18 @@ On a rented machine, start it inside `tmux`, so that it keeps running when you d
 
 ## Use the trained model in the web app
 
-The app uses the trained model in the `model/` folder (`model/<run>/best/`; the newest HKL model if there are several), and plain MMS if the
-folder is empty. Copy the whole run folder, not only `best/`. If you trained S2 with several seeds, use the run with the lowest `val_loss_select`, never the best
-test score. The app needs no GPU and none of the training setup. The app speaks with one fixed voice, the first of the 36 speakers.
+The `model/` folder holds one trained model: the weights in `model/model.safetensors` and everything else in `model/config/`. If the folder is empty, the app
+uses plain MMS. `scripts/use_model.py` puts a model there and replaces the previous one. From a zip file it takes the HKL model (S2) that finished training last; `--run NAME`
+chooses another one. If you trained S2 with several seeds, use the run with the lowest `val_loss_select`, never the best test score. The app needs no GPU and none of the training setup. The app speaks with one fixed voice, the first of the 36 speakers.
 In the project folder on your Windows computer:
 
 ```powershell
 pip install -r requirements.txt                                                            # once
-Expand-Archive "$HOME\Downloads\train_results_main.zip" -DestinationPath . -Force   # puts the models in model\
+python scripts/use_model.py "$HOME\Downloads\train_results_main.zip"                       # replaces the model in model\
 python run.py
 ```
 
-Open http://localhost:8080. To use another model, set `HKL_CHECKPOINT` to its `best` folder, for example `$env:HKL_CHECKPOINT="model\S1_s1_20261112\best"`.
+Open http://localhost:8080. To hear S1 instead, add `--run S1_s1_20261112` to the `use_model.py` command and start the app again.
 
 ## GPU setup and training, step by step
 
@@ -482,11 +482,11 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | `src/research/` | `data/`, `configs/`, `hkl/` (model, training, synthesis), `eval/`, `mos/` (listening test), `gold/` |
 | `src/app/` | Web demo |
 | `docs/` | All documents except this README: concepts, mathematics, technical documentation, contributor guide |
-| `scripts/` | GPU setup, training and status scripts |
+| `scripts/` | GPU setup, training and status scripts; `use_model.py` for the web app |
 | `manifests/` | The fixed data split |
 | `tests/` | Automatic tests, run by the GPU setup: `pytest tests -q -p no:warnings` |
 | `notebooks/` | Full training on Kaggle |
-| `model/` | Put trained models here for the web app |
+| `model/` | The one trained model of the web app: weights, and its settings in `config/` |
 | `results/`, `outputs/` | Created by training and evaluation |
 
 ## Licences

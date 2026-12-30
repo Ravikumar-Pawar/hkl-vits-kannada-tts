@@ -43,7 +43,7 @@ hkl-vits-kannada-tts/
 ├── dataset/                    git-ignored: raw/, openslr79_16k/, hf_openslr79/, and <name>_16k/, hf_<name>/ per extra dataset
 ├── checkpoints/                git-ignored: mms-tts-kan-train (MMS + converted discriminator)
 ├── third_party/                git-ignored: finetune-hf-vits @ 6f3f51f (cloned by the setup script)
-├── model/                      put a trained run folder here for the web app (contents git-ignored)
+├── model/                      the web app's model, installed by scripts/use_model.py (contents git-ignored)
 ├── outputs/, logs/             git-ignored: synthesised audio, app log
 ├── run.py                      starts the web app
 ├── train_model.sh              starts everything on a GPU machine: setup, training, evaluation, packing

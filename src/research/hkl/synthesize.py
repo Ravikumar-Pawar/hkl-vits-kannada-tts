@@ -85,17 +85,19 @@ class Synthesizer:
 
     @classmethod
     def from_checkpoint(cls, ckpt: str | Path, device: Optional[str] = None):
-        """``ckpt`` = results/runs/<run>/best (or last). Tokenizer/speaker map are read from the run dir."""
+        """``ckpt`` = results/runs/<run>/best (or last); tokenizer and speaker map are read from the run folder.
+        Or the web app's model/ folder, which has all settings in model/config/."""
         from transformers import AutoTokenizer
 
-        from research.hkl.modeling_hkl import HKLVitsModelForPreTraining
+        from research.hkl.modeling_hkl import HKLVitsConfig, HKLVitsModelForPreTraining
 
         ckpt = Path(ckpt)
-        run_dir = ckpt.parent if (ckpt.parent / "run_info.json").exists() or (ckpt.parent / "vocab.json").exists() else ckpt
+        config_dir = ckpt / "config" if (ckpt / "config" / "config.json").exists() else ckpt
+        run_dir = config_dir if config_dir != ckpt else ckpt.parent if (ckpt.parent / "run_info.json").exists() or (ckpt.parent / "vocab.json").exists() else ckpt
         device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         tok_dir = ckpt if (ckpt / "vocab.json").exists() else run_dir
         tok = AutoTokenizer.from_pretrained(str(tok_dir))
-        model = HKLVitsModelForPreTraining.from_pretrained(str(ckpt))
+        model = HKLVitsModelForPreTraining.from_pretrained(str(ckpt), config=HKLVitsConfig.from_pretrained(str(config_dir)))
         if hasattr(model, "discriminator"):
             del model.discriminator  # inference only
         speaker_map = {}
