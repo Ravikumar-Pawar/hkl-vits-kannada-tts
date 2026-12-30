@@ -129,7 +129,8 @@ experiment then separates the effect of the explicit sounds from the effect of f
 4. The output of this encoder, scaled by the learned gate α, is **added** to the encoder states.
 5. The remaining VITS parts predict durations and generate a 16 kHz waveform in the chosen speaker's voice.
 
-Without the Kannada linguistic encoder, the system is exactly the baseline S1. Both share the same code, data, settings and clip order.
+**The final model is S2**, trained with the Kannada linguistic encoder. The baseline S1 has the same design without it. The two are trained separately from the same MMS weights,
+with the same code, data, settings and clip order; their run configurations differ only in `hkl_enabled` and in the run name and folder.
 
 ## 4. Kannada front-end
 
@@ -417,6 +418,9 @@ $$35\,L_{mel}^{full} + 1.5\,L_{KL} + 1.0\,L_{dur}$$
 
 where $L_{mel}^{full}$ covers whole utterances instead of random segments. The test set is never used for selection.
 
+**The model to use** is the `best/` checkpoint of an S2 run. Among several S2 seeds, it is the run with the lowest value of the formula above. This choice concerns only speech
+generation: the reported scores are the mean over all seeds.
+
 ### 7.5 Fair comparison and resuming
 
 - The clip order depends only on the seed and the epoch, so with the same seed S1 and S2 see the same batches.
@@ -463,7 +467,7 @@ and figures. The speed (RTF) is measured with a separate script, `rtf.py`.
 | S0 | MMS, raw text | – |
 | S0n | MMS, normalised text | – |
 | **S1** | MMS fine-tuned, without the linguistic encoder | 1, 2, 3 |
-| **S2** | **HKL model**: MMS fine-tuned with the Kannada linguistic encoder | 1, 2, 3 |
+| **S2** | **HKL-VITS, the final model**: MMS fine-tuned together with the Kannada linguistic encoder | 1, 2, 3 |
 | A1 | S2 without the phoneme encoder | 1 |
 | A2 | S2 without the prosody loss; exists only if S2 uses that loss | 1 |
 | A3 | S2 with phonemes stretched to the letter length and concatenated, instead of cross-attention | 1 |

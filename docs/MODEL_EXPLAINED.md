@@ -60,7 +60,7 @@ the first step.
 1. Start from the public MMS Kannada model and add a discriminator, which is needed only for training.
 2. Add the speaker layers and, for S2, the Kannada linguistic encoder.
 3. Train everything together on 2.71 hours of recorded speech from 36 speakers.
-4. Train S1, the same model without the Kannada linguistic encoder, in the same way. **S2 against S1 is the test of the idea.**
+4. Train S1, the same model without the Kannada linguistic encoder, in the same way. **S2 against S1 is the test of the idea.** S2 is the final HKL-VITS model; S1 is the baseline.
 
 ## 3. The mathematics
 

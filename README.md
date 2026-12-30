@@ -26,13 +26,16 @@ The code, the results and the documents use short names. **S stands for "system"
 | **S0** | **Original MMS**, raw text | Yes | No | No |
 | **S0n** | **Original MMS**, with numbers and symbols first written as Kannada words | Yes | No | No |
 | **S1** | **Fine-tuned MMS**: the baseline | Yes | No | Yes |
-| **S2** | **HKL-VITS**: our complete hybrid model | Yes | **Yes** | Yes |
+| **S2** | **HKL-VITS**: our complete hybrid model, **the final model of this project** | Yes | **Yes** | Yes |
 | **S2-alpha0** | The trained S2 with its Kannada linguistic encoder switched off | Yes | No | Same model as S2 |
 | **GT** | The real human recording ("ground truth") | – | – | – |
 
 **Example, ಬೆಂಗಳೂರು:** S1 sees only the letters and must learn from the recordings that `ಂ` sounds like `ŋ` here. S2 also receives the sounds `b e ŋ g a ɭ uː r u`.
 
-**The main question is S2 against S1.** Both learn from the same recordings with the same settings, so the comparison shows what the Kannada linguistic encoder adds.
+**S2 is the final model.** To generate speech, use the `best/` checkpoint of an S2 run. The other systems exist only for comparison.
+
+**The main question is S2 against S1.** Both start from the same public MMS weights and are trained separately, on the same recordings with the same settings. S2 is not
+built on a trained S1. The comparison therefore shows what the Kannada linguistic encoder adds.
 
 Names that start with **A** (A1 to A6) are *ablations*: versions of S2 with one part changed, to show whether that part matters. They are listed under [Keywords](#keywords).
 
@@ -100,7 +103,8 @@ preparation and output (the same for every trained system).
 | 4. Add | Its result × `alpha` is added to the MMS result. At the start `alpha` = 0, so the model is exactly MMS |
 | 5. VITS | Decides how long to hold each sound (duration predictor), then produces the audio in the chosen speaker's voice (flow + decoder) |
 
-**Remove the Kannada linguistic encoder and you have S1; keep it and you have S2.** That is the comparison this project makes.
+**Trained with the Kannada linguistic encoder, this is S2, our final model. Trained without it, it is S1, the baseline.** Switching the encoder off in a trained S2 does not
+give S1; that is S2-alpha0.
 
 ### Inside the Kannada linguistic encoder
 
@@ -165,8 +169,8 @@ Commands: [steps 3 to 5](#gpu-setup-and-training-step-by-step).
 ### Validation Setup
 
 - Runs every 250 steps (100 in the pilots) on the 109 validation recordings, with the same random noise each time.
-- The best checkpoint has the lowest `val_loss_select` = 35 × mel + 1.5 × KL + 1 × duration. It is saved in `best/`, the final
-  one in `last/`. The test set is never used to choose a checkpoint.
+- The best checkpoint has the lowest `val_loss_select` = 35 × mel + 1.5 × KL + 1 × duration. It is saved in `best/`, and the
+  model after the last step in `last/`. The test set is never used to choose a checkpoint.
 - `val_log.csv` records every loss and `alpha`. If `hkl/delta_ratio` in `train_log.csv` stays near 0, the Kannada linguistic encoder has almost no effect.
 - 10 validation sentences are synthesised for listening.
 
@@ -199,7 +203,7 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **S0** | The public MMS model, unchanged, given the raw text | No | The starting point |
 | **S0n** | S0, but numbers, dates and symbols are first written out as Kannada words | No | Shows what text cleaning alone gives |
 | **S1** | MMS fine-tuned on our recordings, without the Kannada linguistic encoder | Yes, 3 times | The baseline to beat |
-| **S2** | **The HKL model (HKL-VITS), our method**: S1 + the Kannada linguistic encoder | Yes, 3 times | The main comparison is **S2 against S1** |
+| **S2** | **The HKL model (HKL-VITS), our final model**: MMS + the Kannada linguistic encoder, fine-tuned together | Yes, 3 times | The main comparison is **S2 against S1** |
 
 **A = ablations.** An ablation changes one part of S2, to show whether that part matters.
 
@@ -300,7 +304,8 @@ On a rented machine, start it inside `tmux`, so that it keeps running when you d
 ## Use the trained model in the web app
 
 The app uses the trained model in the `model/` folder (`model/<run>/best/`; the newest HKL model if there are several), and plain MMS if the
-folder is empty. It needs no GPU and none of the training setup. The app speaks with one fixed voice, the first of the 36 speakers.
+folder is empty. Copy the whole run folder, not only `best/`. If you trained S2 with several seeds, use the run with the lowest `val_loss_select`, never the best
+test score. The app needs no GPU and none of the training setup. The app speaks with one fixed voice, the first of the 36 speakers.
 In the project folder on your Windows computer:
 
 ```powershell
