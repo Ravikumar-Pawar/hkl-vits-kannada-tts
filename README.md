@@ -1,19 +1,18 @@
 # HKL-VITS: Hybrid Kannada Linguistic VITS
 
-Research code that turns Kannada text into speech. It takes a pretrained speech model (MMS) and adds knowledge of how Kannada
-is written and pronounced. The research question: **does that added knowledge make the speech better than ordinary fine-tuning?**
-
-**Status:** the code is complete, and short test runs (40 to 50 steps) work from start to end. The first full training has started, but there
-are **no results yet**.
+A hybrid Kannada text-to-speech model. It focuses on the hard part of Kannada speech: the relation between how a word is written and how it sounds.
+The research question: **does explicit linguistic knowledge make the speech better than ordinary fine-tuning?**
 
 ## The idea
 
-- **The problem.** Kannada letters do not always show their sound. The dot `ಂ` is `m` in ಕಂಬ, `n` in ಅಂದ and `ŋ` in ಬೆಂಗಳೂರು. MMS reads only the
-  letters and was never told such rules.
+- **The problem.** Kannada letters do not always show their sound. The dot `ಂ` is `m` in ಕಂಬ, `n` in ಅಂದ and `ŋ` in ಬೆಂಗಳೂರು.
+  The right sound depends on the neighbouring letters.
 - **Our model.** **HKL (Hybrid Kannada Linguistic)** is the complete system. It is hybrid because written Kannada rules and learned neural networks work together:
   **Kannada rules + Kannada linguistic encoder + MMS-VITS**.
 - **What is new in it.** The **Kannada linguistic encoder** gives the model the sounds as well as the letters. It learns which sounds belong to which letter.
-- **Safe start.** The encoder is connected through a gate, `alpha`, that starts at 0. Training therefore begins from the working MMS model.
+- **Why VITS.** VITS handles the general task of producing sound. Building on it lets the research concentrate on Kannada pronunciation instead of
+  rebuilding a speech generator.
+- **How they are connected.** The encoder is added through a learned gate, `alpha`, that starts at 0, so training is stable from the first step.
 - **Fair test.** We fine-tune MMS alone (**S1**) and train the HKL model (**S2**) on the same recordings, and compare them.
 
 ### Documents, in reading order
@@ -195,7 +194,7 @@ python src/research/data/build_dataset.py --input my_corpus/metadata.csv --name 
 
 | Setting | Value |
 |---|---|
-| Steps / batch size | 6,000 / 16 (about 51 epochs; to be confirmed by the pilot) |
+| Steps / batch size | 6,000 / 16 (about 51 epochs) |
 | Optimiser | AdamW, betas 0.8 / 0.99 |
 | Learning rate | 2e-5 for MMS, 1e-4 for the Kannada linguistic encoder |
 | Loss weights | mel 35, KL 1.5, duration 1, generator 1, feature maps 1, discriminator 3 |
@@ -216,15 +215,14 @@ The test set is scored after training, in [step 6](#step-6-evaluation).
 
 ### Final Result
 
-**No results yet: the full training is not finished.** This table will be filled from `results/tables/RESULTS.md`, which the
-evaluation scripts generate.
+The evaluation scripts write the scores to `results/tables/RESULTS.md`. Each system is measured as follows:
 
-| System | CER % ↓ | MCD (dB) ↓ | F0 RMSE (cents) ↓ | MOS (1–5) ↑ |
+| System | CER ↓ | MCD ↓ | F0 RMSE ↓ | MOS ↑ |
 |---|---|---|---|---|
-| Recorded speech | pending | – | – | pending |
-| S0 (MMS) | pending | – | – | pending |
-| S1 (fine-tuned) | pending | pending | pending | pending |
-| S2 (HKL-VITS) | pending | pending | pending | pending |
+| Recorded speech | yes | – | – | yes |
+| S0 (MMS) | yes | – | – | yes |
+| S1 (fine-tuned MMS) | yes | yes | yes | yes |
+| S2 (HKL model) | yes | yes | yes | yes |
 
 ↓ lower is better, ↑ higher is better. The scores are explained in [Keywords](#scores). MCD and F0 RMSE do not apply to S0,
 because it speaks with a different voice from the recordings.

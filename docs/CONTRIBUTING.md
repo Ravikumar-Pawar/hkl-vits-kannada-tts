@@ -1,7 +1,6 @@
 # Contributor guide
 
-How to work on this repository: its current state, where things are, how to set it up, the rules, and what comes next.
-Last updated 2026-12-30.
+How to work on this repository: where things are, how to set it up, the rules, and what comes next.
 
 This guide does not repeat what is explained elsewhere:
 
@@ -12,25 +11,11 @@ This guide does not repeat what is explained elsewhere:
 | Hypotheses, related work, data, model, training, evaluation | [Technical documentation](TECHNICAL_DOCUMENTATION.md) |
 | Keywords, and training step by step | [README](../README.md) |
 
-**Contents:** [1. Current state](#1-current-state) · [2. Repository layout](#2-repository-layout) · [3. Files to read first](#3-files-to-read-first) ·
-[4. Setup](#4-setup) · [5. Data](#5-data) · [6. Training code](#6-training-code) · [7. Plan](#7-plan) · [8. Open tasks](#8-open-tasks) ·
-[9. Rules](#9-rules) · [10. Known problems](#10-known-problems)
+**Contents:** [1. Repository layout](#1-repository-layout) · [2. Files to read first](#2-files-to-read-first) ·
+[3. Setup](#3-setup) · [4. Data](#4-data) · [5. Training code](#5-training-code) · [6. Plan](#6-plan) · [7. Open tasks](#7-open-tasks) ·
+[8. Rules](#8-rules) · [9. Known problems](#9-known-problems)
 
-## 1. Current state
-
-The work has three phases: (1) build and train, (2) verify and freeze the results, (3) write the paper. **We are at the end of phase 1.**
-
-| Topic | State |
-|---|---|
-| Fully trained HKL model | **Not finished.** The first full training of S1 and S2 (seed 1) started on 2026-12-30. |
-| Data pipeline | **Done**: download, 16 kHz prep, fixed split, verified, exported. |
-| Kannada front-end | **Done**: `kannada_frontend` v2.0.1, 162 unit tests. |
-| HKL model + trainer + synthesiser | **Done**: tested; test runs on Colab and Kaggle T4 GPUs work from start to end. |
-| Evaluation + listening-test tooling | **Done**: CER, MCD and pitch scoring ran on the test models; waiting for full training. |
-| Training runs | **In progress**: S1 and S2, seed 1, on Kaggle. **TODO**: the full plan on a rented GPU ([section 7](#7-plan)). |
-| Native-speaker gold sets | **TODO**: drafts exist, 0 of 603 rows verified ([section 8](#8-open-tasks)). |
-
-## 2. Repository layout
+## 1. Repository layout
 
 ```
 hkl-vits-kannada-tts/
@@ -67,12 +52,12 @@ hkl-vits-kannada-tts/
 ```
 
 **Not in git (you must create them):** `dataset/`, `checkpoints/`, `third_party/`, `.venv/`, `results/runs/`,
-`outputs/`. The setup script ([section 4](#4-setup)) creates all of them. Never commit audio, datasets or checkpoints.
+`outputs/`. The setup script ([section 3](#3-setup)) creates all of them. Never commit audio, datasets or checkpoints.
 
 All commands run from the repository root. The scripts put `src/` on `sys.path` themselves, so imports look like `research.…`,
 `kannada_frontend` and `app.…`.
 
-## 3. Files to read first
+## 2. Files to read first
 
 | File | What it is |
 |---|---|
@@ -88,7 +73,7 @@ All commands run from the repository root. The scripts put `src/` on `sys.path` 
 | `scripts/setup_gpu_machine.sh`, `run_parallel.sh`, `train.sh` | GPU machine workflow |
 | `tests/` | `test_normalizer.py`, `test_g2p.py`, `test_hkl_model.py` (incl. "alpha = 0 gives exactly MMS"), `test_metrics.py` |
 
-## 4. Setup
+## 3. Setup
 
 ### Training machine (Linux with an NVIDIA GPU)
 
@@ -112,7 +97,7 @@ git -C third_party\finetune-hf-vits checkout 6f3f51f4d667f5c3eef89484d151ffd39d2
 Or run `scripts\setup_gpu_machine.ps1`, which does all of this **plus** data download/prep/verify/export,
 the discriminator conversion and the tests.
 
-## 5. Data
+## 4. Data
 
 The corpus, its preparation and the split are described in the [technical documentation](TECHNICAL_DOCUMENTATION.md#6-data). Remember:
 
@@ -159,7 +144,7 @@ HKL_DATASET=syspin_kn_m python src/research/eval/run_eval.py
 - **`HKL_DATASET`** selects the dataset for the data, evaluation and status scripts. Unset means OpenSLR-79 with its original
   paths. Other datasets use `manifests/<name>/` (commit it), `results/datasets/<name>/` and `outputs/datasets/<name>/`.
 
-## 6. Training code
+## 5. Training code
 
 The model, the systems (S0 to A6) and the settings are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#5-model), and the commands in the
 [README](../README.md#train-with-one-command).
@@ -194,7 +179,7 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
 
 `POST /api/tts` with the JSON `{"text": "..."}` returns `audio/wav`. `GET /api/model-summary` describes the loaded model.
 
-## 7. Plan
+## 6. Plan
 
 1. **Pilots:** `pilot_S1_20261112.json` and `pilot_S2_20261112.json` (800 steps), in parallel on 2 GPUs. Check that
    losses fall, alpha moves away from 0, val samples sound right, and note the time per step.
@@ -220,9 +205,9 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
    native speaker.
 6. **Paper (Phase 3)**, written only from `results/final/`.
 
-## 8. Open tasks
+## 7. Open tasks
 
-- **Gold sets (needs a native Kannada speaker):** `src/research/gold/`
+- **Gold sets (needs a native Kannada speaker):** `src/research/gold/`, 603 rows to verify
   - `normalizer_gold.tsv` (~150 rows): write the correct spoken Kannada for each `raw` in `expected`.
   - `g2p_gold.tsv` (300 words): write the phone sequence in `expected` (phone set in `src/kannada_frontend/g2p.py`,
     space-separated, e.g. `k a n n a ɖ a`).
@@ -231,8 +216,8 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
   - Set `status` = `VERIFIED` only after checking. The `proposed*` columns come from our own front-end, so copying
     them blindly grades the system against itself. Unverified rows are never scored. Re-running `make_drafts.py`
     keeps VERIFIED rows. Edit as UTF-8, tab-separated (LibreOffice Calc or Google Sheets).
-- **Pilot and full training runs** ([section 7](#7-plan)).
-- **Check the speaking speed** after the full training. The short test runs spoke 28% (S1) and 38% (S2) faster than the recordings.
+- **Pilot and full training runs** ([section 6](#6-plan)).
+- **Check the speaking speed** after the full training. The value `speaking_rate_ratio` should be close to 1.
 - **Add other Kannada models to the evaluation**, at least Indic-TTS, SYSPIN VITS and IndicF5.
 - **Do a systematic literature review** before the paper says anything about being the first.
 - **Decide on the final data.** S1 and S2 must both use the same corpus.
@@ -240,7 +225,7 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
 - `src/testing/quality_tts_eval.py`, `src/cnn_model/colab_single_cell.py` and `cnn_test_analysis.py` are not part
   of HKL-VITS (they reference undefined names or contain `!pip` lines). Don't build on them.
 
-## 9. Rules
+## 8. Rules
 
 **Integrity**
 1. Every number in the paper comes from `results/final/`, produced by the scripts. Never take numbers from anywhere else,
@@ -262,7 +247,7 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
 - Run `pytest tests -q -p no:warnings` before every commit (expect 205 passed; `test_metrics.py` skips if the
   prepared audio is missing).
 
-## 10. Known problems
+## 9. Known problems
 
 - **Windows console + Kannada:** scripts that print Kannada fail with `UnicodeEncodeError: 'charmap'`. Set
   `PYTHONIOENCODING=utf-8` (PowerShell: `$env:PYTHONIOENCODING="utf-8"`).

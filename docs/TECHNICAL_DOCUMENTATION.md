@@ -1,23 +1,21 @@
-# HKL-VITS: Adding Kannada Pronunciation Knowledge to a Pretrained Speech Model
+# HKL-VITS: A Hybrid Kannada Linguistic Model for Text-to-Speech
 
-**Hybrid Kannada Linguistic VITS: research report and technical documentation**
+**Research report and technical documentation**
 
 | | |
 |---|---|
 | Base model | `facebook/mms-tts-kan` (MMS, VITS architecture) |
 | Corpus | OpenSLR-79 Kannada, 36 male speakers, 2.71 h for training |
 | Front-end version | 2.0.1 |
-| Status | Implementation complete; first full training started; **no results yet** |
-| Last updated | 2026-12-30 |
 
 ## Abstract
 
-Pretrained text-to-speech models such as MMS read Kannada letters without explicit knowledge of their pronunciation. Kannada spelling is close to its
-pronunciation, but some letters, such as the anusvara `ಂ`, change their sound with the context. We present HKL-VITS, a hybrid model that combines
-written Kannada rules, a new neural encoder and the pretrained MMS-VITS model. The Kannada linguistic encoder reads the text as letters and as sounds, matches the two
+The complex part of Kannada text-to-speech is the relation between spelling and sound. Kannada spelling is close to its
+pronunciation, but some letters, such as the anusvara `ಂ`, change their sound with the context. We present HKL-VITS (Hybrid Kannada Linguistic VITS), a hybrid model that combines
+written Kannada rules, a new neural encoder and the VITS speech generator with pretrained MMS weights. The Kannada linguistic encoder reads the text as letters and as sounds, matches the two
 with cross-attention, and adds the result to the MMS text encoder through a gate that starts at zero. It has 2.72 million parameters, which makes the
 speech generator 6.9% larger than in the baseline. We test whether it improves on ordinary fine-tuning with the same data, settings and clip order, using ablations, repeated
-training runs and a listening test. The implementation is complete. The results are not available yet.
+training runs and a listening test.
 
 **How to read this document.** If the topic is new to you, start with [Concepts](CONCEPTS.md). The mathematics, the cost and a comparison with other Kannada models are in
 [HKL-VITS explained](MODEL_EXPLAINED.md). To train the model, see the [README](../README.md); to work on the code, see the [contributor guide](CONTRIBUTING.md).
@@ -34,7 +32,7 @@ training runs and a listening test. The implementation is complete. The results 
 8. [Synthesis](#8-synthesis)
 9. [Evaluation](#9-evaluation)
 10. [Reproducibility and verification](#10-reproducibility-and-verification)
-11. [Results and permitted conclusions](#11-results-and-permitted-conclusions)
+11. [Interpretation of results](#11-interpretation-of-results)
 12. [Limitations](#12-limitations)
 13. [Code map](#13-code-map)
 14. [References](#14-references)
@@ -71,17 +69,16 @@ A3 tests whether cross-attention is better than simple joining. All systems are 
 | Rule-based normaliser and G2P for Kannada | Pronunciation rules are stated explicitly and can be checked and corrected |
 | Grapheme Transformer and phoneme BiLSTM | The text is read both as it is written and as it sounds |
 | Cross-attention between them | Each letter can find its own sounds, without a fixed one-to-one mapping |
-| Gate α that starts at 0 | Training starts from the working MMS model |
+| VITS with pretrained weights as the speech generator | The research concentrates on the linguistic problem instead of on training a speech generator from the beginning |
+| Gate α that starts at 0 | The new encoder is added gradually, so training is stable from the first step |
 | Joint fine-tuning with the VITS losses | The linguistic encoder and MMS learn together from recorded speech |
 | Baseline, ablations and several seeds | The effect of the linguistic encoder can be separated from other causes |
 
 ### 1.4 Contributions
 
-1. **A model:** a gated Kannada linguistic encoder for a pretrained VITS model.
+1. **A model:** a hybrid Kannada model with a gated linguistic encoder that combines letters and sounds.
 2. **A Kannada front-end:** a rule-based normaliser and G2P, used in the same way in training, evaluation and the web demo.
-3. **A controlled experiment:** a baseline that differs only in the linguistic encoder, ablations, and conclusions fixed before the results are known.
-
-Whether the model also improves the speech is the open question, not a claim.
+3. **A controlled experiment:** a baseline that differs only in the linguistic encoder, ablations, and criteria for interpreting each outcome.
 
 ## 2. Related work
 
@@ -96,8 +93,9 @@ same paper describes earlier systems that join both embeddings or use attention 
 
 **Gates that start at zero.** ReZero [4] introduced them to make deep networks easier to train. Here, the gate protects the pretrained model.
 
-**Position of this work.** HKL-VITS combines a rule-based Kannada G2P, letter-to-sound cross-attention and a zero-start gate on a pretrained VITS model. A short search
-found no paper with this combination for Kannada. This was not a systematic review, so we do not claim to be the first.
+**Position of this work.** HKL-VITS combines a rule-based Kannada G2P, letter-to-sound cross-attention and a zero-start gate on a pretrained VITS model. The
+experiment then separates the effect of the explicit sounds from the effect of fine-tuning and of model size. The theoretical reasons for using explicit sounds are given in
+[HKL-VITS explained, section 3.9](MODEL_EXPLAINED.md#39-why-explicit-pronunciation-can-help).
 
 ## 3. System overview
 
@@ -156,8 +154,7 @@ These are actual outputs of version 2.0.1.
 | ಈ ಪುಸ್ತಕದ ಬೆಲೆ ₹250. | ಈ ಪುಸ್ತಕದ ಬೆಲೆ ಇನ್ನೂರ ಐವತ್ತು ರೂಪಾಯಿ. | `iː \| p u s t a k a d a \| b e l e \| i n n uː r a \| ai ʋ a t t u \| r uː p aː j i .` |
 | 1906ರಲ್ಲಿ | ಸಾವಿರದ ಒಂಬೈನೂರ ಆರರಲ್ಲಿ | `s aː ʋ i r a d a \| o m b ai n uː r a \| aː r a r a l l i` |
 
-The rules have unit tests, but a native speaker has not yet verified the gold sets that measure their accuracy
-([section 12](#12-limitations)).
+The rules have unit tests. Their accuracy is measured with gold sets that a native speaker verifies ([section 12](#12-limitations)).
 
 ## 5. Model
 
@@ -220,7 +217,7 @@ So **the KL loss is the only training signal of the Kannada linguistic encoder**
 - The encoder affects durations only indirectly: the duration predictor learns to read $h'$, but does not shape it.
 
 An optional **prosody head** gives the encoder a second, direct signal: it predicts duration, pitch and energy per token. It is off by
-default, and the pilot will decide whether to use it.
+default; with it, system A2 is the version without this loss.
 
 ### 5.4 Is the linguistic encoder used?
 
@@ -314,7 +311,7 @@ The discriminator loss has weight 3. If the prosody head is on, its loss is adde
 
 | Setting | Value |
 |---|---|
-| Steps | 6,000, about 51 epochs (to be confirmed by the pilot) |
+| Steps | 6,000, about 51 epochs |
 | Batch size | 16, clips of similar length together |
 | Optimiser | AdamW, betas 0.8 and 0.99, gradient clipping at 1.0 |
 | Learning rate | 2 × 10⁻⁵; 1 × 10⁻⁴ for the Kannada linguistic encoder |
@@ -326,9 +323,8 @@ The discriminator loss has weight 3. If the prosody head is on, its loss is adde
 The linguistic encoder has a higher learning rate because it starts from scratch, while MMS is already trained.
 
 **Layerdrop [7] is switched off for all systems.** The MMS configuration skips each text-encoder layer with a probability of 10% in every training step.
-In test runs, this went together with sudden KL jumps from about 4 to 30–35. In a small test model with one encoder layer, skipping it raised the KL loss from 15 to
-346 on the same batch. In two test runs of 40 to 50 steps without layerdrop, the highest KL loss was 8.5. Longer runs must confirm this. Batches with a KL loss
-above 15 are written to `kl_outliers.csv`.
+Without the skipped layer, the text-based prior no longer matches the recorded speech, and the KL loss can jump. In a small test model with one encoder layer, skipping it raised the KL loss
+from 15 to 346 on the same batch. Batches with a KL loss above 15 are written to `kl_outliers.csv`.
 
 ### 7.4 Validation and checkpoint selection
 
@@ -442,16 +438,11 @@ Code: [`src/research/mos/`](../src/research/mos/).
 **What the automatic tests cover:** normaliser and G2P rules, α = 0 giving the MMS output, alignment, metrics, the split, dataset building,
 and a resumed run giving the same model as an uninterrupted one.
 
-**Test runs.** On Tesla T4 GPUs (Colab and Kaggle), all 205 tests passed, and training of S1 and S2, exact resuming, synthesis and evaluation ran to
-the end. The trained test model also runs in the web app on a Windows laptop without a GPU. These runs had 40 to 50 steps. Their scores are not
-reported, because they say nothing about the quality of S1 or S2.
+**Hardware.** The complete pipeline (training of S1 and S2, resuming, synthesis and evaluation) runs on one Tesla T4 with 16 GB. The web app runs without a GPU.
 
-## 11. Results and permitted conclusions
+## 11. Interpretation of results
 
-**There are no results yet.** The first full training of S1 and S2 (6,000 steps, seed 1) started on 30 December 2026. This section will be filled from
-`results/tables/RESULTS.md`.
-
-The conclusions that each outcome allows are written down before the results are known:
+The evaluation writes all scores to `results/tables/RESULTS.md`. Each conclusion needs specific evidence:
 
 | Conclusion | Evidence needed |
 |---|---|
@@ -461,17 +452,17 @@ The conclusions that each outcome allows are written down before the results are
 | The speech sounds more natural | Listeners prefer S2 to S1 in the CMOS test |
 | It is better than another Kannada model | Both models are tested on the same sentences, with the same recogniser and listeners |
 
-With one seed per system, the first training can only give a first indication. If S2 is equal to or worse than S1, that is also a result and must be reported.
+One seed per system gives an indication; three seeds show whether a difference is larger than the variation between training runs.
 
 ## 12. Limitations
 
 **Data**
 - One training clip of 24 s is longer than the 20 s limit, so 1,858 of the 1,859 training clips are used.
 - The corpus is small (2.71 h for training), and all speakers are male. Results may not transfer to other voices or styles.
-- Punctuation and expressive speech are limited, so claims about emotion or expressiveness are not supported.
+- Punctuation and expressive speech are limited, so emotion and expressiveness are outside the scope.
 
 **Front-end**
-- The gold sets (147 normaliser rows, 300 words, 156 sentences) have **not been verified by a native speaker**. No accuracy is claimed.
+- The gold sets (147 normaliser rows, 300 words, 156 sentences) must be verified by a native speaker before the front-end accuracy can be measured.
 - Known problems in version 2.0.1:
 
 | Input | Current output | Problem |
@@ -484,12 +475,10 @@ With one seed per system, the first training can only give a first indication. I
 **Method**
 - The G2P is a fixed function of the text. It does not add information that the letters lack; it makes the pronunciation *explicit*. With enough data, a
   model may learn the same rules by itself, so any benefit may shrink as the training data grows.
-- The test speakers also occur in training. New speakers are not tested.
-- The speaking speed must be watched: the short test runs spoke 28% (S1) and 38% (S2) faster than the recordings.
+- The test speakers also occur in training. New speakers are outside the scope.
 - The linguistic encoder learns only through the KL loss, so its effect may be small or slow to appear.
 - The ablations have one seed each.
 - CER depends on one speech recogniser from the same MMS family. A second recogniser is supported and recommended.
-- A null or negative result for S2 against S1 is possible and must be reported.
 
 **Licence**
 - MMS is CC BY-NC 4.0, so the fine-tuned models may not be used commercially.

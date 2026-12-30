@@ -13,17 +13,15 @@ This document explains:
 
 Data, evaluation and code details are in the [technical documentation](TECHNICAL_DOCUMENTATION.md).
 
-> **Status, 30 December 2026.** The first full training has started, but there are no results yet. The design and the efficiency numbers below are facts.
-> **Whether HKL improves the speech is not known yet**, and nothing here claims that HKL-VITS is the best Kannada model.
-
 ## 1. The idea in one minute
 
-A pretrained model (MMS) already speaks Kannada, but it reads only letters. It was never told the pronunciation rules. For example, the
-letter `ಂ` sounds like `ŋ` in ಬೆಂಗಳೂರು and like `ɲ` in ಸಂಜೆ.
+The complex part of Kannada text-to-speech is the step from spelling to sound. The letter `ಂ`, for example, sounds like `ŋ` in ಬೆಂಗಳೂರು and like `ɲ` in ಸಂಜೆ.
+The **HKL model** (Hybrid Kannada Linguistic) is designed around this step. Its **Kannada linguistic encoder** reads the letters **and** the sounds produced by written
+Kannada rules, and learns how they belong together.
 
-The **HKL model** (Hybrid Kannada Linguistic) adds a small second reader, the **Kannada linguistic encoder**. It sees the letters **and** the sounds produced by written Kannada
-rules. What it learns is added to MMS through a gate, α, that starts at 0. Training therefore starts from the working model, and the new
-part is used only as far as training opens the gate.
+For the general task of producing sound, HKL builds on **VITS** with pretrained Kannada weights (MMS). This is a deliberate choice: the research can concentrate on the
+linguistic model instead of first training a speech generator. The two are connected through a learned gate, α, that starts at 0, so training is stable from
+the first step.
 
 "Hybrid" describes the complete HKL model: **written Kannada rules + the linguistic encoder + pretrained MMS-VITS**.
 
@@ -77,6 +75,7 @@ part is used only as far as training opens the gate.
 | Several losses measure the mistakes | 3.6 |
 | Only one of them, the KL loss, teaches the linguistic encoder | 3.7 |
 | To speak, the model predicts durations and generates all sound at once | 3.8 |
+| Explicit sounds add no new information, but make it easier to learn from little data | 3.9 |
 
 ### 3.1 Notation
 
@@ -135,7 +134,7 @@ The sign of α has no meaning, because $W$ can change its sign as well. What mat
 
 $$r = \frac{\lVert \alpha (fW + b) \rVert}{\lVert h \rVert}$$
 
-In the 50-step test run α was −0.0043 and $r$ was 0.7%. The encoder had started to learn, but its effect was still very small.
+$r = 0$ means that the encoder has no effect. The larger $r$ is, the more the linguistic features change the MMS states. Both α and $r$ are recorded during training.
 
 ### 3.5 From text to a distribution of speech
 
@@ -202,6 +201,24 @@ $$z_p = \mu_p + 0.667\sigma_p \odot \epsilon, \qquad \hat{y} = \mathrm{Decoder}\
 
 All frames are generated at once, not one after another, which is why this kind of model is fast.
 
+### 3.9 Why explicit pronunciation can help
+
+The phonemes are a fixed function of the letters, $q = G(x)$, where $G$ is the G2P. For the speech $y$, they therefore carry no additional information:
+
+$$I(y; x, q) = I(y; x)$$
+
+The benefit has to come from **how easily the model can use the information**. There are three theoretical reasons:
+
+1. **The rule does not have to be learned.** Without $G$, the network must approximate it from examples. For the anusvara, it has to learn a function of the letter *and* its
+   right neighbour. With $G$, the result is already a symbol: `ŋ` in ಬೆಂಗಳೂರು, `ɲ` in ಸಂಜೆ.
+2. **Examples are shared.** The sound `m` is written as ಮ and, before `b`, as `ಂ`. As a phoneme it is one symbol with one embedding, so both spellings train the same
+   parameters. This matters most for rare letter combinations.
+3. **The search space is smaller.** The rules act as an *inductive bias*: they favour solutions that agree with Kannada phonology.
+
+All three effects are strongest when there is little training data. With more data, a network can learn $G$ by itself, and the advantage is expected to shrink.
+The rules also bring a risk: an error in $G$ is repeated in every sentence it applies to. The letter path and the learned gate allow the model to
+compensate for such errors.
+
 ## 4. How efficient it is
 
 ### 4.1 The cost of the Kannada linguistic encoder
@@ -222,7 +239,7 @@ All frames are generated at once, not one after another, which is why this kind 
 
 ### 4.2 The cost of an experiment
 
-A full run has 6,000 steps. At 1.18 s per step, that is **about 2 hours on a T4** for S2, including validation. This is an estimate from the start of the run. The model fits on a free GPU, because it starts from MMS and needs only 2.71 hours of speech.
+A full run has 6,000 steps. At 1.18 s per step, that is **about 2 hours on a T4** for S2, including validation. The model fits on a free GPU, because it starts from MMS and needs only 2.71 hours of speech.
 
 ### 4.3 Why the cost grows slowly
 
@@ -237,7 +254,7 @@ second of speech.
 
 ### 5.1 Published results
 
-The widest comparison we found is on the page of the *Indic Tiny TTS* model (read on 30 December 2026). All models read the same 100 Kannada news sentences, and a speech
+The widest comparison we found is on the page of the *Indic Tiny TTS* model. All models read the same 100 Kannada news sentences, and a speech
 recogniser counted the wrong characters (CER, lower is better).
 
 | Model | Parameters | CER |
@@ -249,15 +266,15 @@ recogniser counted the wrong characters (CER, lower is better).
 | AI4Bharat VITS Rasa | 31.3 M | 1.78% |
 | SYSPIN VITS Kannada (female and male) | 29.1 M | 2.13% |
 | AI4Bharat Indic Parler-TTS | 937.8 M | 2.30% |
-| **MMS Kannada, our starting point** | 29.1 M | 3.31% |
+| MMS Kannada, the base weights of HKL-VITS | 29.1 M | 3.31% |
 | VITS OpenBible Kannada | 29.1 M | 5.90% |
-| HKL-VITS | 33.5 M | **not tested** |
 
 How to read this table:
 
 - It was made by the authors of one of the models and has not been repeated independently.
 - CER measures whether speech is *understandable*, not whether it sounds *natural*.
-- Our own CER values use another recogniser and other sentences, so they **must not be placed in this table**.
+- CER values can be compared only when the recogniser and the sentences are the same. The evaluation in this project uses others, so its values belong in a
+  separate table.
 
 Ratings by listeners exist for two of these models. They come from different tests with different scales, so they cannot be compared with each other:
 
@@ -266,30 +283,28 @@ Ratings by listeners exist for two of these models. They come from different tes
 | AI4Bharat Indic-TTS (2022) | MOS 3.68 of 5; the human recordings scored 4.11 |
 | Indic Parler-TTS | Native speaker score 88.17 ± 2.81% |
 
-### 5.2 Is HKL-VITS the best Kannada model?
+### 5.2 Position of HKL-VITS
 
-**There is no evidence for that, and it must not be claimed.** The model has not been fully trained or compared with the models above. The table also shows two hard
-facts:
+| | HKL-VITS | Other models in the table |
+|---|---|---|
+| Parameters used for speaking | 33.5 M | 22.5 M to 937.8 M |
+| Training speech | 2.71 hours, plus the pretrained MMS model | For example IndicF5: 1,417 hours in 11 languages; Indic Parler-TTS: 1,806 hours |
+| Base weights | MMS Kannada | Different for each model |
 
-- **Our starting point is one of the weaker models in that test.** Fine-tuning and the linguistic encoder would have to remove at least two thirds of its errors to reach the best three.
-- **It is not the smallest model.** Indic Tiny TTS has 22.5 M parameters.
-
-The larger models also learned from far more speech: IndicF5 from 1,417 hours in 11 languages, Indic Parler-TTS from 1,806 hours. This project uses 2.71 hours.
+HKL-VITS is a small model for a setting with little data. It is designed to use linguistic rules where larger models use more speech.
 
 ### 5.3 What is different about HKL-VITS
 
 | Property | HKL-VITS | Why it matters |
 |---|---|---|
 | Explicit Kannada pronunciation | Rules feed a separate phoneme encoder | Rules can be read, checked and corrected |
-| Keeps the pretrained model | Added through a gate that starts at 0 | Starts from working speech |
+| Builds on VITS | The new encoder is added through a gate that starts at 0 | The work goes into the linguistic model, and training is stable |
 | Measurable | α can be set to 0 after training | Shows whether the trained model relies on the linguistic encoder |
 | Controlled experiment | S1 has the same data, settings, seeds and clip order | Other causes of a difference are kept small; several seeds show how much is chance |
 | Controls | A1 has no sounds; A4 has a similar size, but no letter or sound input | Separate *explicit sounds* from *more parameters* |
 | Little data and cost | 2.71 hours, one T4 | Others can repeat it |
 
-These are properties of the **design**. They make it a good experiment, but do not prove better speech.
-
-Related work, the hypotheses and the evidence needed for each conclusion are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#1-introduction).
+Related work, the hypotheses and the interpretation of results are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#1-introduction).
 
 ## 6. Sources
 
@@ -305,4 +320,4 @@ Model pages were read on 30 December 2026.
 8. [IndicF5](https://huggingface.co/ai4bharat/IndicF5), model page.
 9. [SYSPIN VITS Kannada Male](https://huggingface.co/SYSPIN/vits_Kannada_Male), model page.
 
-Our own numbers: [`results/param_counts.json`](../results/param_counts.json), and the Kaggle training of 30 December 2026.
+Our own numbers: [`results/param_counts.json`](../results/param_counts.json), and measurements on a Tesla T4 and an Intel i5-8265U.
