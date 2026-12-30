@@ -1,21 +1,40 @@
-# HKL-VITS: Hybrid Kannada Text-to-Speech
+# HKL-VITS: Hybrid Kannada Linguistic VITS
 
 Research code that turns Kannada text into speech. It takes a pretrained speech model (MMS) and adds knowledge of how Kannada
 is written and pronounced. The research question: **does that added knowledge make the speech better than ordinary fine-tuning?**
 
-**Status:** the code is complete and tested. No model has been trained yet, so there are **no results yet**.
+**Status:** the code is complete, and short test runs (40 to 50 steps) work from start to end. The full training has not been done, so there are
+**no results yet**.
+
+## The idea
+
+- **The problem.** Kannada letters do not always show their sound. The dot `ಂ` is `m` in ಕಂಬ, `n` in ಅಂದ and `ŋ` in ಬೆಂಗಳೂರು. MMS reads only the
+  letters and was never told such rules.
+- **Our addition.** The **HKL branch** gives the model the sounds as well, produced by written Kannada rules. It learns which sounds belong to which letter.
+- **Why "hybrid".** Written language rules and a learned neural network work together.
+- **Safe start.** The branch is connected through a gate, `alpha`, that starts at 0. Training therefore begins from the working MMS model.
+- **Fair test.** We train the same model without HKL (**S1**) and with HKL (**S2**), and compare them.
+
+### Documents, in reading order
+
+| | Document | What you learn | Needed before |
+|---|---|---|---|
+| 1 | [Concepts](docs/CONCEPTS.md) | The theory from the beginning, without formulas | Nothing |
+| 2 | [HKL-VITS explained](docs/MODEL_EXPLAINED.md) | The mathematics, the cost, and other Kannada models | Concepts, basic linear algebra |
+| 3 | [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) | How data, training and evaluation are implemented, and why | Concepts |
+
+## Find your way
 
 | I want to… | Go to |
 |---|---|
-| Understand the names S0, S1, S2, A1… | [Keywords](#keywords) |
+| Understand the theory | [Concepts](docs/CONCEPTS.md) |
+| Look up a name such as S0, S1, S2 or A1 | [Keywords](#keywords) |
 | Know how the model is built and tested | [Building Model](#building-model) |
 | **Set up a GPU and start training** | [GPU setup and training, step by step](#gpu-setup-and-training-step-by-step) |
 | Train everything, on Kaggle for free or on a rented GPU | [Train with one command](#train-with-one-command) |
 | Listen to a trained model on your computer | [Web app](#use-the-trained-model-in-the-web-app) |
 | Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
 | Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
-| Understand the model: mathematics, efficiency, comparison | [HKL-VITS explained](docs/MODEL_EXPLAINED.md) |
-| Read how the research is implemented | [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## Keywords
@@ -59,7 +78,7 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **TTS** | Text-to-speech |
 | **VITS** | The neural network design used here; it turns text directly into audio |
 | **MMS** | Meta's collection of speech models. We start from its Kannada one, `facebook/mms-tts-kan` |
-| **HKL** | The Kannada linguistic branch we add to MMS |
+| **HKL** | Hybrid Kannada Linguistic: the branch with Kannada knowledge that we add to MMS |
 | **Hybrid** | A learned model (MMS) combined with written language rules (HKL) |
 | **Front-end** | The rules that prepare the text: normaliser + G2P |
 | **Normaliser** | Writes numbers, dates and symbols as words: `250` → ಇನ್ನೂರ ಐವತ್ತು |
@@ -121,6 +140,12 @@ preparation and output (the same for every trained system).
 | 5. VITS | Decides how long to hold each sound (duration predictor), then produces the audio in the chosen speaker's voice (flow + decoder) |
 
 **Remove the HKL branch and you have S1; keep it and you have S2.** That is the comparison this project makes.
+
+### Inside the HKL branch
+
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](assets/hkl_branch.svg)
+
+Each part is explained in [Concepts, section 4](docs/CONCEPTS.md#4-the-idea-the-hkl-branch).
 
 ### From recordings to results
 
@@ -388,7 +413,7 @@ Results go to `results/datasets/my_corpus/`. For about 40 hours of audio, allow 
 | `src/kannada_frontend/` | Normaliser and G2P |
 | `src/research/` | `data/`, `configs/`, `hkl/` (model, training, synthesis), `eval/`, `mos/` (listening test), `gold/` |
 | `src/app/` | Web demo |
-| `docs/` | Technical documentation |
+| `docs/` | Concepts, mathematics and technical documentation |
 | `scripts/` | GPU setup, training and status scripts |
 | `manifests/` | The fixed data split |
 | `tests/` | Automatic tests: `pytest tests -q -p no:warnings` |

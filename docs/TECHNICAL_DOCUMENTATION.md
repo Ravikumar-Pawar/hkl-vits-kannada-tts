@@ -15,7 +15,7 @@ How the Kannada text-to-speech research system in this repository is designed, i
 **Status.** The implementation is complete. Short test runs (up to 50 steps) have been done on a Tesla T4 to check the
 pipeline. **No full training has been done, so this document reports no research results.**
 
-This document explains *how it works and why*. The full mathematics, the efficiency
+This document explains *how it is implemented and why*. If the topic is new to you, start with [Concepts](CONCEPTS.md). The full mathematics, the efficiency
 and a comparison with other Kannada models are in [HKL-VITS explained](MODEL_EXPLAINED.md). To install and run it, see the [README](../README.md). For repository rules and open
 tasks, see [CONTRIBUTING](../CONTRIBUTING.md).
 
@@ -37,8 +37,10 @@ tasks, see [CONTRIBUTING](../CONTRIBUTING.md).
 ## 1. Research question
 
 Kannada spelling is close to its pronunciation, but not identical to it. For example, the anusvara `ಂ` is a different nasal
-depending on the next consonant, and numbers and symbols do not show their sound at all. A model fine-tuned on a few hours of speech must
-infer such rules from examples. HKL-VITS supplies them directly.
+depending on the next consonant. A model fine-tuned on a few hours of speech must infer such rules from examples. HKL-VITS supplies them directly.
+
+Numbers and symbols do not show their sound at all. The normaliser writes them as words for S1 and S2 alike, so this is not part of the
+difference between the two.
 
 > **Does explicit Kannada linguistic knowledge improve a pretrained VITS model beyond ordinary fine-tuning, and when?**
 
@@ -54,6 +56,9 @@ gate that starts closed.
 | July 2026 | CNN baseline and first evaluation scripts |
 | November 2026 | Revised Colab notebook: frozen MMS with the HKL features added at the embedding |
 | December 2026 | Current implementation on the `ravi-changes` branch: rebuilt data, front-end, training and evaluation |
+
+The name comes from the [initial report of 22 June 2026](https://github.com/Ravikumar-Pawar/hkl-vits-kannada-tts/blob/c36904a101d5afbbe77c4b489b14957ed1d0c1a9/docs/report/part1.md),
+where HKL-VITS stands for *Hybrid Kannada Linguistic Enhanced VITS*. The current form is *Hybrid Kannada Linguistic VITS*.
 
 The central idea has not changed since June: a **grapheme Transformer** and a **phoneme BiLSTM**, joined by **cross-attention** and
 added to a pretrained MMS-VITS model. What changed is how it is connected, trained and measured:
@@ -160,6 +165,8 @@ A new embedding table with 256 values per speaker, and its conditioning layers, 
 trained system, S1 included.
 
 ### 4.2 HKL branch
+
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/hkl_branch.svg)
 
 Notation: *T* = number of MMS character tokens, *P* = number of phonemes, *d* = 256.
 

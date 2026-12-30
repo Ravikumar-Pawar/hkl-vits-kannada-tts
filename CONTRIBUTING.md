@@ -1,6 +1,6 @@
 # Contributor guide: HKL-VITS Kannada TTS
 
-This is the working guide for contributors. The design is explained in
+This is the working guide for contributors. The ideas are explained in [docs/CONCEPTS.md](docs/CONCEPTS.md), the design in
 [docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md). This file covers what the project is, what has been done, where
 everything lives, how to run it, and what comes next. Last updated 2026-12-28 (branch `ravi-changes`).
 

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" role="img" aria-labelledby="t d" font-family="'Segoe UI','Noto Sans','Noto Sans Kannada','Nirmala UI',Tunga,Arial,sans-serif" fill="#202124">
+<title id="t">Inside the HKL branch</title><desc id="d">The word Bengaluru is read as letters by a Transformer and as sounds by a BiLSTM. Cross-attention matches each letter with its sounds. The adapter and the gate alpha turn the result into a correction that is added to the MMS text encoder output.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3c4043"/></marker></defs>
+<rect x="1" y="1" width="1118" height="418" rx="12" fill="#ffffff" stroke="#dadce0"/>
+<rect x="164" y="124" width="758" height="246" rx="10" fill="#f4fbf6" stroke="#188038" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="660" y="149" font-size="16" text-anchor="middle" font-weight="700" fill="#0d652d">HKL branch</text>
+<rect x="16" y="172" width="116" height="64" rx="8" fill="#eceff1" stroke="#607d8b" stroke-width="1.8"/>
+<text x="74.0" y="199.5" font-size="15" text-anchor="middle" font-weight="700">Text</text>
+<text x="74.0" y="218.5" font-size="14" text-anchor="middle">ಬೆಂಗಳೂರು</text>
+<rect x="180" y="28" width="726" height="60" rx="8" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/>
+<text x="543.0" y="53.5" font-size="15" text-anchor="middle" font-weight="700">MMS text encoder</text>
+<text x="543.0" y="72.5" font-size="14" text-anchor="middle">reads the letters only; its result is called h</text>
+<rect x="180" y="168" width="160" height="72" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="260.0" y="199.5" font-size="15" text-anchor="middle" font-weight="700">Letters</text>
+<text x="260.0" y="218.5" font-size="14" text-anchor="middle">ಬ  ೆ  ಂ  ಗ  ಳ  ೂ  ರ  ು</text>
+<rect x="180" y="280" width="160" height="72" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="260.0" y="311.5" font-size="15" text-anchor="middle" font-weight="700">Sounds (G2P rules)</text>
+<text x="260.0" y="330.5" font-size="14" text-anchor="middle">b e ŋ g a ɭ uː r u</text>
+<rect x="370" y="168" width="140" height="72" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="440.0" y="199.5" font-size="15" text-anchor="middle" font-weight="700">Letter reader</text>
+<text x="440.0" y="218.5" font-size="14" text-anchor="middle">Transformer</text>
+<rect x="370" y="280" width="140" height="72" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="440.0" y="311.5" font-size="15" text-anchor="middle" font-weight="700">Sound reader</text>
+<text x="440.0" y="330.5" font-size="14" text-anchor="middle">BiLSTM</text>
+<rect x="540" y="216" width="148" height="88" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="614.0" y="246.0" font-size="15" text-anchor="middle" font-weight="700">Cross-attention</text>
+<text x="614.0" y="265.0" font-size="14" text-anchor="middle">each letter looks</text>
+<text x="614.0" y="284.0" font-size="14" text-anchor="middle">up its sounds</text>
+<rect x="714" y="216" width="90" height="88" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="759.0" y="246.0" font-size="15" text-anchor="middle" font-weight="700">Adapter</text>
+<text x="759.0" y="265.0" font-size="14" text-anchor="middle">fits the</text>
+<text x="759.0" y="284.0" font-size="14" text-anchor="middle">MMS size</text>
+<rect x="830" y="216" width="76" height="88" rx="8" fill="#ceead6" stroke="#188038" stroke-width="1.8"/>
+<text x="868.0" y="246.0" font-size="15" text-anchor="middle" font-weight="700">Gate α</text>
+<text x="868.0" y="265.0" font-size="14" text-anchor="middle">how much</text>
+<text x="868.0" y="284.0" font-size="14" text-anchor="middle">to add</text>
+<polyline points="132,204 148,204 148,58 178,58" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="132,204 178,204" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="132,204 148,204 148,316 178,316" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="340,204 368,204" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="340,316 368,316" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="510,204 525,204 525,245 538,245" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="510,316 525,316 525,275 538,275" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="688,260 712,260" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="804,260 828,260" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<circle cx="962" cy="160" r="27" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/><text x="962" y="165" font-size="14" text-anchor="middle" font-weight="700">Add</text>
+<polyline points="906,58 962,58 962,131" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<polyline points="906,260 962,260 962,189" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1014" y="116" width="92" height="88" rx="8" fill="#d2e3fc" stroke="#1967d2" stroke-width="1.8"/>
+<text x="1060.0" y="146.0" font-size="15" text-anchor="middle" font-weight="700">VITS</text>
+<text x="1060.0" y="165.0" font-size="14" text-anchor="middle">timing,</text>
+<text x="1060.0" y="184.0" font-size="14" text-anchor="middle">then audio</text>
+<polyline points="989,160 1012,160" fill="none" stroke="#3c4043" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="388" width="14" height="14" rx="3" fill="#ceead6" stroke="#188038"/><text x="41" y="399" font-size="13">Kannada knowledge we add (HKL)</text>
+<rect x="270" y="388" width="14" height="14" rx="3" fill="#d2e3fc" stroke="#1967d2"/><text x="291" y="399" font-size="13">Pretrained MMS / VITS model</text>
+<rect x="500" y="388" width="14" height="14" rx="3" fill="#eceff1" stroke="#607d8b"/><text x="521" y="399" font-size="13">Input</text>
+</svg>

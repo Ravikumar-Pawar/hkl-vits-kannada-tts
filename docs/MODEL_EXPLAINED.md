@@ -1,5 +1,7 @@
 # HKL-VITS explained: mathematics, construction, efficiency and comparison
 
+New to the topic? Read [Concepts](CONCEPTS.md) first: it explains the same ideas without formulas.
+
 This document explains, before the full training starts:
 
 1. [The idea in one minute](#1-the-idea-in-one-minute)
@@ -42,6 +44,8 @@ part is used only as far as training opens the gate.
 
 ### Inside the HKL branch
 
+![The word Bengaluru is read as letters and as sounds, matched by cross-attention, passed through an adapter and a gate, and added to the MMS result](../assets/hkl_branch.svg)
+
 | Part | Design | Parameters |
 |---|---|---|
 | Letter embedding | 75 symbols × 256 | 19,200 |
@@ -62,6 +66,18 @@ part is used only as far as training opens the gate.
 4. Train S1, the same model without HKL, in the same way. **S2 against S1 is the test of the idea.**
 
 ## 3. The mathematics
+
+**The whole section in words.** Each row is explained by the formulas in the section named on the right.
+
+| In words | Section |
+|---|---|
+| MMS turns the letters into hidden states $h$ | 3.2 |
+| HKL reads letters and sounds, matches them, and adds the result × α to $h$ | 3.3 |
+| α starts at 0, and the branch can still learn | 3.4 |
+| The text predicts what the speech should look like, and an alignment decides which letter belongs to which moment | 3.5 |
+| Several losses measure the mistakes | 3.6 |
+| Only one of them, the KL loss, teaches HKL | 3.7 |
+| To speak, the model predicts durations and generates all sound at once | 3.8 |
 
 ### 3.1 Notation
 
