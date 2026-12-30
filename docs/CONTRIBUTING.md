@@ -1,7 +1,7 @@
 # Contributor guide
 
 How to work on this repository: its current state, where things are, how to set it up, the rules, and what comes next.
-Last updated 2026-12-30 (branch `ravi-changes`).
+Last updated 2026-12-30.
 
 This guide does not repeat what is explained elsewhere:
 
@@ -9,7 +9,7 @@ This guide does not repeat what is explained elsewhere:
 |---|---|
 | The ideas, for beginners | [Concepts](CONCEPTS.md) |
 | Formulas, cost, other Kannada models | [HKL-VITS explained](MODEL_EXPLAINED.md) |
-| Data, model, systems, training, evaluation | [Technical documentation](TECHNICAL_DOCUMENTATION.md) |
+| Hypotheses, related work, data, model, training, evaluation | [Technical documentation](TECHNICAL_DOCUMENTATION.md) |
 | Keywords, and training step by step | [README](../README.md) |
 
 **Contents:** [1. Current state](#1-current-state) · [2. Repository layout](#2-repository-layout) · [3. Files to read first](#3-files-to-read-first) ·
@@ -20,20 +20,14 @@ This guide does not repeat what is explained elsewhere:
 
 The work has three phases: (1) build and train, (2) verify and freeze the results, (3) write the paper. **We are at the end of phase 1.**
 
-Read this before you trust any number or file from earlier versions of the repo.
-
 | Topic | State |
 |---|---|
-| Fully trained HKL model | **None yet.** Only test runs of 40 to 50 steps exist. The checkpoint linked in older READMEs (Google Drive, "epoch 10") was audited: all 762 MMS tensors are bit-identical to public `facebook/mms-tts-kan`. It is plain MMS, not a trained model. |
-| Old app inference | Used only the MMS part; the linguistic modules had no effect on audio. Fixed: the app now uses the same `Synthesizer` as the evaluation code. |
-| Old "training" | Fed random tensors / a dummy loss. Moved to `src/legacy/` and no longer used. |
-| Old reported numbers (MOS 4.45, PESQ 3.83, STOI 0.95, MCD 4.62, …) | **Not valid.** Some were placeholders, others were measured incorrectly (no held-out set, 16 vs 48 kHz, non-aligned audio). Never reuse them. |
-| CNN baseline (`src/cnn_model/`) | Undertrained (3 epochs on CPU). Not used in the paper; S0 and S1 replace it as baselines. |
+| Fully trained HKL model | **Not finished.** The first full training of S1 and S2 (seed 1) started on 2026-12-30. |
 | Data pipeline | **Done**: download, 16 kHz prep, fixed split, verified, exported. |
 | Kannada front-end | **Done**: `kannada_frontend` v2.0.1, 162 unit tests. |
 | HKL model + trainer + synthesiser | **Done**: tested; test runs on Colab and Kaggle T4 GPUs work from start to end. |
 | Evaluation + listening-test tooling | **Done**: CER, MCD and pitch scoring ran on the test models; waiting for full training. |
-| Training runs | **TODO**: S1 and S2 on Kaggle, then the full plan on a rented GPU ([section 7](#7-plan)). |
+| Training runs | **In progress**: S1 and S2, seed 1, on Kaggle. **TODO**: the full plan on a rented GPU ([section 7](#7-plan)). |
 | Native-speaker gold sets | **TODO**: drafts exist, 0 of 603 rows verified ([section 8](#8-open-tasks)). |
 
 ## 2. Repository layout
@@ -50,9 +44,9 @@ hkl-vits-kannada-tts/
 │   │   ├── gold/               native-speaker gold sets (drafts) + make_drafts.py
 │   │   └── mos/                listening test: build_test.py, static site/, analyze_mos.py
 │   ├── app/                    FastAPI web app + API (serves a trained run or zero-shot MMS)
-│   ├── cnn_model/              old CNN baseline (not used in the paper)
-│   ├── testing/                old evaluation harness (results invalid; kept for reference)
-│   └── legacy/                 retired fake trainer and old model code
+│   ├── cnn_model/              separate CNN experiment, not part of HKL-VITS
+│   ├── testing/                separate evaluation scripts, not part of HKL-VITS; do not use their results
+│   └── legacy/                 unused code, not part of HKL-VITS
 ├── README.md                   overview, keywords, training steps
 ├── docs/                       all other documents: concepts, mathematics, technical documentation, this guide
 ├── assets/                     diagrams used in the documents
@@ -77,8 +71,6 @@ hkl-vits-kannada-tts/
 
 All commands run from the repository root. The scripts put `src/` on `sys.path` themselves, so imports look like `research.…`,
 `kannada_frontend` and `app.…`.
-
-Older versions of the reports and notebooks are in the git history and on the `main` branch.
 
 ## 3. Files to read first
 
@@ -122,7 +114,7 @@ the discriminator conversion and the tests.
 
 ## 5. Data
 
-The corpus, its preparation and the split are described in the [technical documentation](TECHNICAL_DOCUMENTATION.md#5-data). Remember:
+The corpus, its preparation and the split are described in the [technical documentation](TECHNICAL_DOCUMENTATION.md#6-data). Remember:
 
 - **Never regenerate the split and never train on the test set.** `make_split.py` has already run; do not run it again.
 - `verify_data.py` must say `"ok": true`.
@@ -169,7 +161,7 @@ HKL_DATASET=syspin_kn_m python src/research/eval/run_eval.py
 
 ## 6. Training code
 
-The model, the systems (S0 to A6) and the settings are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#4-model), and the commands in the
+The model, the systems (S0 to A6) and the settings are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#5-model), and the commands in the
 [README](../README.md#train-with-one-command).
 
 ### Changes to the upstream training code
@@ -215,7 +207,7 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
    python src/research/eval/make_tables.py --final   # freeze into results/final/
    ```
    Metrics: ASR-CER with MMS-1B-all (ground-truth floor ≈ 7 % CER on a 16-file self-test), MCD-DTW on speech frames,
-   F0 RMSE, real-time factor, front-end accuracy on the gold sets. PESQ/STOI were dropped because synthetic and
+   F0 RMSE, real-time factor, front-end accuracy on the gold sets. PESQ and STOI are not used, because synthetic and
    reference audio are not time-aligned.
 5. **Listening test:** MOS (GT, S0, S1, S2) + CMOS (S2 vs S1). The protocol is fixed in advance: 40 test sentences, Latin
    square over 4 listener groups, 15–20 native listeners, hidden low/high anchors, and listeners who are not native speakers, fail an anchor or
@@ -240,15 +232,19 @@ DRY_RUN=1 bash scripts/run_parallel.sh src/research/configs/S1_s1_*.json     # p
     them blindly grades the system against itself. Unverified rows are never scored. Re-running `make_drafts.py`
     keeps VERIFIED rows. Edit as UTF-8, tab-separated (LibreOffice Calc or Google Sheets).
 - **Pilot and full training runs** ([section 7](#7-plan)).
+- **Check the speaking speed** after the full training. The short test runs spoke 28% (S1) and 38% (S2) faster than the recordings.
+- **Add other Kannada models to the evaluation**, at least Indic-TTS, SYSPIN VITS and IndicF5.
+- **Do a systematic literature review** before the paper says anything about being the first.
+- **Decide on the final data.** S1 and S2 must both use the same corpus.
 - **Listening-test consent text** in Kannada, and recruiting listeners.
-- `src/testing/quality_tts_eval.py`, `src/cnn_model/colab_single_cell.py` and `cnn_test_analysis.py` are old
-  Colab-only scripts (they reference undefined names or contain `!pip` lines). Don't build on them.
+- `src/testing/quality_tts_eval.py`, `src/cnn_model/colab_single_cell.py` and `cnn_test_analysis.py` are not part
+  of HKL-VITS (they reference undefined names or contain `!pip` lines). Don't build on them.
 
 ## 9. Rules
 
 **Integrity**
-1. Every number in the paper comes from `results/final/`, produced by the scripts. Never copy numbers from old reports,
-   notebooks, `src/testing/` or the CNN docs.
+1. Every number in the paper comes from `results/final/`, produced by the scripts. Never take numbers from anywhere else,
+   such as notebooks, `src/testing/` or `src/cnn_model/`.
 2. Tables and figures are generated by scripts, never typed by hand.
 3. Choose checkpoints by **validation** loss only, never by test metrics.
 4. The test split is fixed; never train or tune on it.

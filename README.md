@@ -3,8 +3,8 @@
 Research code that turns Kannada text into speech. It takes a pretrained speech model (MMS) and adds knowledge of how Kannada
 is written and pronounced. The research question: **does that added knowledge make the speech better than ordinary fine-tuning?**
 
-**Status:** the code is complete, and short test runs (40 to 50 steps) work from start to end. The full training has not been done, so there are
-**no results yet**.
+**Status:** the code is complete, and short test runs (40 to 50 steps) work from start to end. The first full training has started, but there
+are **no results yet**.
 
 ## The idea
 
@@ -22,7 +22,7 @@ is written and pronounced. The research question: **does that added knowledge ma
 |---|---|---|---|
 | 1 | [Concepts](docs/CONCEPTS.md) | The theory from the beginning, without formulas | Nothing |
 | 2 | [HKL-VITS explained](docs/MODEL_EXPLAINED.md) | The mathematics, the cost, and other Kannada models | Concepts, basic linear algebra |
-| 3 | [Technical documentation](docs/TECHNICAL_DOCUMENTATION.md) | How data, training and evaluation are implemented, and why | Concepts |
+| 3 | [Research report and technical documentation](docs/TECHNICAL_DOCUMENTATION.md) | Hypotheses, related work, method, evaluation and limitations | Concepts |
 | 4 | [Contributor guide](docs/CONTRIBUTING.md) | How to work on the code: layout, setup, rules and open tasks | Technical documentation |
 
 ## Find your way
@@ -51,7 +51,7 @@ A "system" is one version of the model. All systems speak the same test sentence
 |---|---|---|---|
 | **S0** | The public MMS model, unchanged, given the raw text | No | The starting point |
 | **S0n** | S0, but numbers, dates and symbols are first written out as Kannada words | No | Shows what text cleaning alone gives |
-| **S1** | MMS fine-tuned on our recordings, without Kannada knowledge | Yes, 3 times | The baseline to beat |
+| **S1** | MMS fine-tuned on our recordings, without the Kannada linguistic encoder | Yes, 3 times | The baseline to beat |
 | **S2** | **The HKL model (HKL-VITS), our method**: S1 + the Kannada linguistic encoder | Yes, 3 times | The main comparison is **S2 against S1** |
 
 **A = ablations.** An ablation changes one part of S2, to show whether that part matters.
@@ -61,10 +61,10 @@ A "system" is one version of the model. All systems speak the same test sentence
 | **A1** | No sound (phoneme) input, only letters | Do the sounds help? |
 | **A2** | No prosody loss. Exists only when configs are made with `--prosody` | Does training on pitch and timing help? |
 | **A3** | Letters and sounds are joined simply, without cross-attention | Is cross-attention needed? |
-| **A4** | Similar size, but no Kannada information goes in | Is it the knowledge, or just a bigger model? |
+| **A4** | Similar size, but no letters or sounds go into the added encoder | Is it the added input, or just a bigger model? |
 | **A5** | The trained S2, given raw text (no new training) | How much does text cleaning matter? |
 | **A6** | MMS is frozen; only the Kannada linguistic encoder and the speaker layers learn | Is fine-tuning MMS needed? |
-| **S2-alpha0** | The trained S2 with the Kannada linguistic encoder switched off (no new training) | Does S2 really use the encoder? |
+| **S2-alpha0** | The trained S2 with the Kannada linguistic encoder switched off (no new training) | Does S2 rely on the encoder? |
 
 **GT** (ground truth) is the real human recording. It shows the best score a system could be expected to reach.
 
@@ -209,14 +209,14 @@ Commands: [steps 3 to 5](#gpu-setup-and-training-step-by-step).
 - Runs every 250 steps (100 in the pilots) on the 109 validation recordings, with the same random noise each time.
 - The best checkpoint has the lowest `val_loss_select` = 35 × mel + 1.5 × KL + 1 × duration. It is saved in `best/`, the final
   one in `last/`. The test set is never used to choose a checkpoint.
-- `val_log.csv` records every loss and `alpha`. If `alpha` stays near 0, the model is not using the Kannada linguistic encoder.
+- `val_log.csv` records every loss and `alpha`. If `hkl/delta_ratio` in `train_log.csv` stays near 0, the Kannada linguistic encoder has almost no effect.
 - 10 validation sentences are synthesised for listening.
 
 The test set is scored after training, in [step 6](#step-6-evaluation).
 
 ### Final Result
 
-**No results yet: the models have not been trained.** This table will be filled from `results/tables/RESULTS.md`, which the
+**No results yet: the full training is not finished.** This table will be filled from `results/tables/RESULTS.md`, which the
 evaluation scripts generate.
 
 | System | CER % ↓ | MCD (dB) ↓ | F0 RMSE (cents) ↓ | MOS (1–5) ↑ |
@@ -275,8 +275,8 @@ Open http://localhost:8080. To use another model, set `HKL_CHECKPOINT` to its `b
 
 ### Step 1. The machine
 
-Linux (Ubuntu) with one NVIDIA GPU. Training with batch size 16 used at most 7.7 GB of GPU memory in a short
-test on a Tesla T4 (16 GB), at about 2.1 s per step.
+Linux (Ubuntu) with one NVIDIA GPU. In the full training on a Tesla T4 (16 GB),
+batch size 16 used about 9,700 MiB of GPU memory and 1.2 s per step.
 Plan for about 100 GB of disk.
 
 ```bash

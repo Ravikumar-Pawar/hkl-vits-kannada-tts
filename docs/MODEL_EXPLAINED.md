@@ -2,19 +2,18 @@
 
 New to the topic? Read [Concepts](CONCEPTS.md) first: it explains the same ideas without formulas.
 
-This document explains, before the full training starts:
+This document explains:
 
 1. [The idea in one minute](#1-the-idea-in-one-minute)
 2. [How the model is built](#2-how-the-model-is-built)
 3. [The mathematics](#3-the-mathematics)
 4. [How efficient it is](#4-how-efficient-it-is)
 5. [Comparison with other Kannada models](#5-comparison-with-other-kannada-models)
-6. [What must be shown before claiming more](#6-what-must-be-shown-before-claiming-more)
-7. [Sources](#7-sources)
+6. [Sources](#6-sources)
 
 Data, evaluation and code details are in the [technical documentation](TECHNICAL_DOCUMENTATION.md).
 
-> **Status, 30 December 2026.** Only test runs of 40 to 50 steps exist. The design and the efficiency numbers below are facts.
+> **Status, 30 December 2026.** The first full training has started, but there are no results yet. The design and the efficiency numbers below are facts.
 > **Whether HKL improves the speech is not known yet**, and nothing here claims that HKL-VITS is the best Kannada model.
 
 ## 1. The idea in one minute
@@ -212,24 +211,24 @@ All frames are generated at once, not one after another, which is why this kind 
 | Parameters, generator | 39.65 M | 42.37 M | +6.9% |
 | Parameters used for speaking | 30.83 M | 33.55 M | +8.8% |
 | Model file | 159 MB | 170 MB | +11 MB |
-| Training time per step, T4, batch 16 | 1.45 s | 1.55 s | +7% |
-| GPU memory in training, T4 | 7.5 GB | 7.7 GB | +0.2 GB |
+| Training time per step, T4, batch 16 | 1.06 s | 1.18 s | +11% |
+| GPU memory in use during training, T4 | 9,467 MiB | 9,717 MiB | +250 MiB |
 | Speaking time ÷ audio length, laptop CPU | 0.78 | 0.79 | about the same |
 
 - **The linguistic encoder itself takes about 21 ms per sentence, 0.7% of the speaking time.** Nearly all time goes to the decoder, which is the same in both systems.
 - Speaking was measured on 8 test sentences on an Intel i5-8265U laptop, 4 threads, PyTorch 2.16. Below 1.0 is faster than real time.
-- Training time is the median of 40 steps on Kaggle. Memory is the highest value of the 40-step runs (S1 on Kaggle, S2 on Colab).
+- Training time and memory come from the first 20 minutes (about 1,000 steps) of the full training on Kaggle, with S1 and S2 on one T4 each. The time includes
+  validation and saving; the memory is the value shown by `nvidia-smi`.
 
 ### 4.2 The cost of an experiment
 
-A full run has 6,000 steps. At 1.55 s per step, that is **about 2.6 hours on a T4**, plus validation and saving. This is an estimate; the 800-step
-pilot will give the real number. The model fits on a free GPU, because it starts from MMS and needs only 2.71 hours of speech.
+A full run has 6,000 steps. At 1.18 s per step, that is **about 2 hours on a T4** for S2, including validation. This is an estimate from the start of the run. The model fits on a free GPU, because it starts from MMS and needs only 2.71 hours of speech.
 
 ### 4.3 Why the cost grows slowly
 
 For a sentence with $T$ letters and $P$ sounds, the linguistic encoder costs
 
-$$O(T^2 d) + O(P d^2) + O(T P d)$$
+$$O(T^2 d + T d^2) + O(P d^2) + O(T P d)$$
 
 for the Transformer, the LSTM and the cross-attention. A sentence has tens to a few hundred letters, while the decoder must produce 16,000 samples per
 second of speech.
@@ -248,7 +247,7 @@ recogniser counted the wrong characters (CER, lower is better).
 | Indic Tiny TTS Kannada | 22.5 M | 1.05% |
 | AI4Bharat Indic-TTS | 65.6 M | 1.23% |
 | AI4Bharat VITS Rasa | 31.3 M | 1.78% |
-| SYSPIN VITS Kannada | 29.1 M | 2.13% |
+| SYSPIN VITS Kannada (female and male) | 29.1 M | 2.13% |
 | AI4Bharat Indic Parler-TTS | 937.8 M | 2.30% |
 | **MMS Kannada, our starting point** | 29.1 M | 3.31% |
 | VITS OpenBible Kannada | 29.1 M | 5.90% |
@@ -283,56 +282,16 @@ The larger models also learned from far more speech: IndicF5 from 1,417 hours in
 |---|---|---|
 | Explicit Kannada pronunciation | Rules feed a separate phoneme encoder | Rules can be read, checked and corrected |
 | Keeps the pretrained model | Added through a gate that starts at 0 | Starts from working speech |
-| Measurable | α can be set to 0 after training | Shows what the trained linguistic encoder contributes |
-| Controlled experiment | S1 has the same data, seeds and batches | The difference can be attributed to the linguistic encoder |
-| Capacity control | A4 has an encoder of similar size without new information | Separates *knowledge* from *more parameters* |
+| Measurable | α can be set to 0 after training | Shows whether the trained model relies on the linguistic encoder |
+| Controlled experiment | S1 has the same data, settings, seeds and clip order | Other causes of a difference are kept small; several seeds show how much is chance |
+| Controls | A1 has no sounds; A4 has a similar size, but no letter or sound input | Separate *explicit sounds* from *more parameters* |
 | Little data and cost | 2.71 hours, one T4 | Others can repeat it |
 
 These are properties of the **design**. They make it a good experiment, but do not prove better speech.
 
-### 5.4 Related ideas
+Related work, the hypotheses and the evidence needed for each conclusion are in the [technical documentation](TECHNICAL_DOCUMENTATION.md#1-introduction).
 
-Combining letters and phonemes is **not new**:
-
-- **PnG BERT** (2021) reads both in one pretrained encoder, for English.
-- The same paper describes earlier systems that join both embeddings or use attention over both sequences.
-- **ReZero** (2020) introduced gates that start at 0.
-
-What this project combines is a **Kannada rule-based G2P, letter-to-sound cross-attention and a zero-start gate on a pretrained VITS model**, tested with controls. In a short search
-we found no paper with this combination for Kannada. That search is not enough to write "the first"; a proper literature review is still needed.
-
-### 5.5 A claim that can be defended
-
-Now, before training:
-
-> We add explicit Kannada spelling-to-sound knowledge to a pretrained VITS model through a gated linguistic encoder, and measure when it helps.
-
-Only if the results support it:
-
-> With the same data and training, the HKL model improves on ordinary fine-tuning across three training runs, and the control without linguistic
-> information does not show the same gain.
-
-## 6. What must be shown before claiming more
-
-| Claim | Evidence needed |
-|---|---|
-| The HKL model is better than fine-tuned MMS | S2 better than S1 across all three seeds |
-| The gain comes from linguistic knowledge | S2 better than A4 |
-| The linguistic encoder is really used | S2 better than S2 with α = 0 |
-| It sounds more natural | Listening test with native speakers |
-| It is better than another Kannada model | Both models on the same sentences, with the same recogniser and listeners |
-
-**Before the full training on a paid GPU**
-
-1. **Run the 800-step pilot** for S1 and S2. Check the KL loss, α and the speaking speed.
-2. **Check the speaking speed.** The test runs spoke 28% (S1) and 38% (S2) faster than the recordings. If this stays, it must be fixed first.
-3. **Add other Kannada models to the evaluation**, at least Indic-TTS, SYSPIN VITS and IndicF5. Reviewers will ask for them.
-4. **Have the pronunciation gold sets verified** by a native speaker, because the HKL model depends on these rules.
-5. **Decide on the final data.** Better and longer recordings may improve quality more than any change to the model. S1 and S2 must both use them.
-
-S2 may turn out equal to or worse than S1. That is also a result, and it must be reported.
-
-## 7. Sources
+## 6. Sources
 
 Model pages were read on 30 December 2026.
 
@@ -346,4 +305,4 @@ Model pages were read on 30 December 2026.
 8. [IndicF5](https://huggingface.co/ai4bharat/IndicF5), model page.
 9. [SYSPIN VITS Kannada Male](https://huggingface.co/SYSPIN/vits_Kannada_Male), model page.
 
-Our own numbers: [`results/param_counts.json`](../results/param_counts.json), and the Colab and Kaggle test runs of 29 and 30 December 2026 (commit `682bcd4`).
+Our own numbers: [`results/param_counts.json`](../results/param_counts.json), and the Kaggle training of 30 December 2026.

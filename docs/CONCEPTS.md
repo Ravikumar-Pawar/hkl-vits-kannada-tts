@@ -9,8 +9,7 @@ This document explains the ideas behind HKL-VITS without formulas. You do not ne
 5. [How the model learns](#5-how-the-model-learns)
 6. [How we test the idea](#6-how-we-test-the-idea)
 7. [Common misunderstandings](#7-common-misunderstandings)
-8. [Where the name HKL comes from](#8-where-the-name-hkl-comes-from)
-9. [What to read next](#9-what-to-read-next)
+8. [What to read next](#8-what-to-read-next)
 
 ## 1. The project in five sentences
 
@@ -20,7 +19,7 @@ This document explains the ideas behind HKL-VITS without formulas. You do not ne
 4. HKL is *hybrid* because written language rules and learned neural networks work together in one model.
 5. We train the HKL model, and MMS alone, on the same recordings, and measure whether HKL speaks better.
 
-**The answer is not known yet**, because the full training has not been done.
+**The answer is not known yet**, because the full training is not finished.
 
 ## 2. The problem: Kannada letters and sounds
 
@@ -157,8 +156,9 @@ If we only trained the HKL model and it sounded good, we would not know why. Per
 | Comparison | Question |
 |---|---|
 | **S2** (the HKL model) against **S1** (MMS alone, fine-tuned) | Does the HKL model speak better? **This is the main question** |
-| **S2** against **A4** (similar size, no Kannada information) | Is it the knowledge, or only a bigger model? |
-| **S2** against **S2-alpha0** (linguistic encoder switched off) | Does the trained model really use the encoder? |
+| **S2** against **A1** (letters only, no sounds) | Do the explicit sounds help? |
+| **S2** against **A4** (similar size, but no letters or sounds go in) | Is it the added input, or only a bigger model? |
+| **S2** against **S2-alpha0** (linguistic encoder switched off) | Does the trained model rely on the encoder? |
 
 S1 and S2 get the same recordings, the same text cleaning, the same settings and the same order of clips.
 
@@ -179,19 +179,7 @@ The other systems and all scores are explained in the [README keywords](../READM
 | Combining letters and sounds is new | Others have done it. Our combination and the controlled test for Kannada are the contribution |
 | The test runs show how good the model is | They had only 40 to 50 steps and prove only that the program works |
 
-## 8. Where the name HKL comes from
-
-The name first appears in the project's initial report of **22 June 2026**: [HKL-VITS, Part 1](https://github.com/Ravikumar-Pawar/hkl-vits-kannada-tts/blob/c36904a101d5afbbe77c4b489b14957ed1d0c1a9/docs/report/part1.md).
-There it stands for *Hybrid Kannada Linguistic Enhanced VITS*. The project now uses the shorter form **Hybrid Kannada Linguistic VITS**, because
-"enhanced" would claim a result that has not been measured yet.
-
-That report already has the central idea: Kannada pronunciation has rules that can be modelled explicitly, using a letter Transformer, a sound
-BiLSTM and attention between them. The current version connects this design to the speech generator, trains it on real speech and
-tests it. The [technical documentation](TECHNICAL_DOCUMENTATION.md#11-how-the-project-developed) lists what changed.
-
-The early reports explain the first idea. Do not use their scores: they do not measure the HKL model.
-
-## 9. What to read next
+## 8. What to read next
 
 | You want… | Read |
 |---|---|
