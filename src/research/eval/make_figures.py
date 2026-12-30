@@ -10,7 +10,6 @@ Usage:
 """
 from __future__ import annotations
 
-import csv
 import json
 import sys
 from pathlib import Path
@@ -93,7 +92,7 @@ def objective_bars(summary):
 
 def training_curves():
     runs = sorted(RUNS_DIR.glob("*/val_log.csv")) if RUNS_DIR.exists() else []
-    runs = [r for r in runs if not r.parent.name.startswith(("smoke", "pilot"))]
+    runs = [r for r in runs if not r.parent.name.startswith(("smoke", "pilot", "trial"))]
     if not runs:
         return
     plt = _plt()

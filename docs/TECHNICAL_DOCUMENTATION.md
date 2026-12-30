@@ -6,7 +6,7 @@
 |---|---|
 | Base model | `facebook/mms-tts-kan` (MMS, VITS architecture) |
 | Corpus | OpenSLR-79 Kannada, 36 male speakers, 2.71 h for training |
-| Front-end version | 2.0.2 |
+| Front-end version | 2.0.3 |
 
 ## Abstract
 
@@ -197,7 +197,7 @@ sound system: short and long vowels, separate dental and retroflex consonants, a
 
 ### 4.3 Examples
 
-These are actual outputs of version 2.0.2.
+These are actual outputs of version 2.0.3.
 
 | Input | Normalised | Phones |
 |---|---|---|
@@ -506,15 +506,15 @@ S2 share.
 ### 9.3 Statistics
 
 - Each run has a bootstrap 95% confidence interval over sentences (10,000 resamples). Systems with several seeds are reported as mean ± standard deviation.
-- Pairs of systems are compared per sentence, averaged over seeds, with a two-sided Wilcoxon signed-rank test. Holm correction is applied within
-  each metric.
+- Pairs of systems are compared per sentence, averaged over the training seeds that both systems have, with a two-sided Wilcoxon signed-rank test.
+  Holm correction is applied within each metric.
 
 > **Important.** This test covers variation between sentences, **not between training runs**. With one seed, a "significant" difference can come from
 > the training run alone. The tables therefore show the number of seeds. A claim about S2 and S1 should hold across all three seeds, and
 > single-seed ablations should be described as indicative.
 
-**Unequal numbers of seeds.** When S2 has three seeds, its scores are averaged over them, but the ablations and S2-alpha0 have only seed 1.
-For these pairs, the scores of S2 with seed 1 should be reported as well, so that like is compared with like.
+**Unequal numbers of seeds.** S2 has three seeds, but the ablations and S2-alpha0 have only seed 1. These pairs are compared with seed 1 of S2 only,
+so that like is compared with like. The systems without training (S0, S0n) are compared with the average of all seeds.
 
 ### 9.4 Listening test
 
@@ -528,7 +528,7 @@ Code: [`src/research/mos/`](../src/research/mos/).
 - **Exclusion rules, fixed in advance:** not a native speaker, low anchor rated 3 or more, high anchor rated 2 or less, or fewer than 90% of answers.
 - **Analysis of MOS:** confidence intervals by bootstrap over listeners and sentences; Wilcoxon tests with Holm correction for S2 against S1, S1 against S0, and S2 against
   the recordings.
-- **Analysis of CMOS:** bootstrap over the ratings and one Wilcoxon test. Ratings from the same listener are treated as independent, so the interval may be too narrow.
+- **Analysis of CMOS:** confidence interval by bootstrap over listeners and sentences, and one Wilcoxon test on the mean rating of each sentence.
 
 ## 10. Reproducibility and verification
 

@@ -25,7 +25,6 @@ Usage:
 """
 from __future__ import annotations
 
-import copy
 import csv
 import io
 import json
@@ -40,7 +39,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import torch
@@ -78,6 +77,7 @@ class ModelArguments:
     override_speaker_embeddings: bool = True
     hkl_lr_multiplier: float = field(default=5.0, metadata={"help": "LR multiplier for the HKL branch + prosody head"})
     text_encoder_lr_multiplier: float = field(default=1.0, metadata={"help": "LR multiplier for the MMS text encoder; 0 = frozen"})
+    freeze_posterior_encoder: bool = field(default=False, metadata={"help": "keep the MMS audio (posterior) encoder unchanged"})
     speaker_lr_multiplier: float = field(default=1.0, metadata={"help": "LR multiplier for the new speaker embedding + conditioning layers"})
     layerdrop: float = field(default=0.0, metadata={"help": "chance to skip a whole text-encoder layer in a training step. "
                                                     "The MMS config has 0.1, which makes the KL loss jump; VITS itself has none"})
@@ -363,6 +363,28 @@ def save_training_state(accelerator: Accelerator, path: Path) -> None:
     accelerator.save_state(str(path), safe_serialization=False)
 
 
+def save_checkpoint(accelerator: Accelerator, out_dir: Path, step: int, keep: Optional[int]) -> None:
+    """Write checkpoint-<step>, then delete the older ones beyond ``keep``.
+
+    It gets its name only when it is complete, so a run that stops while saving still has a checkpoint to continue from.
+    """
+    partial, final = out_dir / f"saving-{step}", out_dir / f"checkpoint-{step}"
+    if accelerator.is_main_process:
+        for d in out_dir.glob("saving-*"):
+            shutil.rmtree(d)
+    accelerator.wait_for_everyone()
+    save_training_state(accelerator, partial)
+    accelerator.wait_for_everyone()
+    if accelerator.is_main_process:
+        if final.exists():
+            shutil.rmtree(final)
+        partial.rename(final)
+        checkpoints = sorted(out_dir.glob("checkpoint-*"), key=lambda d: int(d.name.split("-")[1]))
+        for d in checkpoints[:-keep] if keep else []:
+            shutil.rmtree(d, ignore_errors=True)
+    accelerator.wait_for_everyone()
+
+
 @contextmanager
 def keep_random_state():
     """Restore the random state afterwards. NumPy too: the text encoder draws from it, even in eval mode."""
@@ -443,7 +465,7 @@ def main() -> None:
     run_id = data_args.run_id or out_dir.name
 
     logging.basicConfig(format="%(asctime)s - %(levelname)s - %(name)s - %(message)s", datefmt="%m/%d/%Y %H:%M:%S",
-                        handlers=[logging.StreamHandler(sys.stdout), logging.FileHandler(out_dir / "train.log")])
+                        handlers=[logging.StreamHandler(sys.stdout), logging.FileHandler(out_dir / "train.log", encoding="utf-8")])
     logger.setLevel(logging.INFO)
     logger.info("run_id=%s  MAS backend=%s  front-end=%s", run_id, MAS_BACKEND, FRONTEND_VERSION)
     logger.info("Training/evaluation parameters %s", training_args)
@@ -573,6 +595,9 @@ def main() -> None:
     if model_args.text_encoder_lr_multiplier == 0:
         model.text_encoder.freeze_backbone()
         logger.info("MMS text encoder frozen")
+    if model_args.freeze_posterior_encoder:
+        model.freeze_posterior_encoder()
+        logger.info("MMS posterior encoder frozen")
 
     if training_args.gradient_checkpointing:
         model.gradient_checkpointing_enable()
@@ -711,7 +736,7 @@ def main() -> None:
     skip_batches = (global_step % num_update_steps_per_epoch) * training_args.gradient_accumulation_steps
     if accelerator.is_main_process:
         for log_file in ("train_log.csv", "val_log.csv", "kl_outliers.csv"):
-            drop_rows_after(out_dir / log_file, global_step)
+            drop_rows_after(out_dir / log_file, global_step or -1)  # from the start: also the row of step 0
 
     best_val = {"val_loss_select": float("inf"), "step": -1}
     best_path = out_dir / "best_val.json"
@@ -917,14 +942,6 @@ def main() -> None:
                 progress.set_postfix(mel=f"{logs['loss_mel']:.3f}", kl=f"{logs['loss_kl']:.3f}",
                                      alpha=f"{logs.get('hkl/alpha', 0):.4f}")
 
-                if training_args.save_steps and global_step % training_args.save_steps == 0:
-                    if accelerator.is_main_process and training_args.save_total_limit:
-                        cks = sorted([d for d in os.listdir(out_dir) if d.startswith("checkpoint")], key=lambda x: int(x.split("-")[1]))
-                        for d in cks[: max(0, len(cks) - training_args.save_total_limit + 1)]:
-                            shutil.rmtree(out_dir / d, ignore_errors=True)
-                    accelerator.wait_for_everyone()
-                    save_training_state(accelerator, out_dir / f"checkpoint-{global_step}")
-
                 if training_args.do_eval and training_args.eval_steps and global_step % training_args.eval_steps == 0:
                     res = run_validation(global_step)
                     if accelerator.is_main_process:
@@ -939,6 +956,11 @@ def main() -> None:
                             best_path.write_text(json.dumps(best_val, indent=2), encoding="utf-8")
                             logger.info("new best val_loss_select %.5f at step %d -> %s", res["val_loss_select"], global_step, out_dir / "best")
                     accelerator.wait_for_everyone()
+
+                # after the validation: a run that stops in between repeats this validation instead of missing it
+                if training_args.save_steps and global_step % training_args.save_steps == 0:
+                    accelerator.wait_for_everyone()
+                    save_checkpoint(accelerator, out_dir, global_step, training_args.save_total_limit)
 
                 if global_step >= training_args.max_steps:
                     done = True

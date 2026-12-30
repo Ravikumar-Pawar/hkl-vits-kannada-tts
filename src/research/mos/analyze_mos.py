@@ -115,13 +115,18 @@ def main() -> None:
             if x["score"] is None:
                 continue
             b_sys = key[x["b"]]["system"]
-            cm.append(x["score"] if b_sys == "S2" else -x["score"])  # positive = S2 better
+            score = x["score"] if b_sys == "S2" else -x["score"]  # positive = S2 better
+            cm.append((rec["listener"], key[x["b"]]["sentence"], float(score)))
     if cm:
-        v = np.array(cm, dtype=float)
-        boots = [rng.choice(v, len(v)).mean() for _ in range(N_BOOT)]
+        v = np.array([x[2] for x in cm])
+        lo, hi = clustered_bootstrap(cm, rng)      # ratings of one listener or one sentence are not independent
+        by_sentence = defaultdict(list)
+        for _, s, score in cm:
+            by_sentence[s].append(score)
+        means = np.array([np.mean(x) for x in by_sentence.values()])
         summary["cmos"] = {"pair": "S2 vs S1 (positive = S2 better)", "n": len(v), "mean": float(v.mean()),
-                           "ci95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))],
-                           "p": float(wilcoxon(v).pvalue) if np.any(v != 0) else 1.0}
+                           "n_sentences": len(means), "ci95": [lo, hi],
+                           "p": float(wilcoxon(means).pvalue) if np.any(means != 0) else 1.0}
     out = RESULTS_DIR / "mos"
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

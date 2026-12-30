@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not (REPO / "dataset" / "openslr79_16k" / "wavs").is_dir(), reason="prepared audio missing")
+needs_audio = pytest.mark.skipif(not (REPO / "dataset" / "openslr79_16k" / "wavs").is_dir(), reason="prepared audio missing")
 
 from research.eval import features as F  # noqa: E402
 from research.eval.common import load_wav, read_table, text_for_scoring  # noqa: E402
-from research.eval.stats import bootstrap_mean, holm  # noqa: E402
+from research.eval.stats import bootstrap_mean, holm, matched_runs  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -27,12 +27,14 @@ def wavs():
             "b": load_wav(REPO / by[other][0]["wav_path"])}
 
 
+@needs_audio
 def test_identical_audio_scores_perfect(wavs):
     m = F.compare(wavs["a"], wavs["a"])
     assert m["mcd_db"] == 0.0 and m["f0_rmse_cents"] == 0.0 and m["vuv_error"] == 0.0
     assert m["speaking_rate_ratio"] == 1.0
 
 
+@needs_audio
 def test_mcd_grows_with_noise_and_stays_below_different_speech(wavs):
     rng = np.random.default_rng(0)
     a = wavs["a"]
@@ -43,6 +45,7 @@ def test_mcd_grows_with_noise_and_stays_below_different_speech(wavs):
     assert different > mcds[0] and 4.0 < different < 16.0   # plausible range for different speech
 
 
+@needs_audio
 def test_mcep_matches_spectral_warping_cross_check(wavs):
     import pyworld as pw
 
@@ -53,6 +56,7 @@ def test_mcep_matches_spectral_warping_cross_check(wavs):
     assert np.abs(a[:, 1:] - b[:, 1:]).max() < 0.02
 
 
+@needs_audio
 def test_speaking_rate_ratio_tracks_duration(wavs):
     from scipy.signal import resample
 
@@ -73,3 +77,20 @@ def test_stats_helpers():
     adj = holm([0.01, 0.04, 0.03])
     assert adj == pytest.approx([0.03, 0.06, 0.06])
     assert math.isnan(bootstrap_mean(np.array([1.0]), rng)[0])
+
+
+def test_comparisons_use_the_same_training_seeds():
+    s2 = [("S2_s1", 1), ("S2_s2", 2), ("S2_s3", 3)]
+    assert matched_runs(s2, [("A1_s1", 1)]) == (["S2_s1"], ["A1_s1"])
+    assert matched_runs(s2, [("S1_s1", 1), ("S1_s2", 2)]) == (["S2_s1", "S2_s2"], ["S1_s1", "S1_s2"])
+    assert matched_runs(s2, [("S0n", 0)]) == (["S2_s1", "S2_s2", "S2_s3"], ["S0n"])     # S0n is not trained
+
+
+def test_cmos_interval_counts_listeners_not_ratings():
+    from research.mos.analyze_mos import clustered_bootstrap
+
+    # 4 listeners who each always give the same score: 60 ratings, but only 4 independent opinions
+    ratings = [(f"L{i}", f"s{k}", float(score)) for i, score in enumerate((-1, 0, 1, 2)) for k in range(15)]
+    lo, hi = clustered_bootstrap(ratings, np.random.default_rng(0))
+    values = np.array([r[2] for r in ratings])
+    assert hi - lo > 2 * 2 * 1.96 * values.std() / np.sqrt(len(values)) and lo < values.mean() < hi

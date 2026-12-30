@@ -166,3 +166,43 @@ def test_every_trainable_parameter_is_in_exactly_one_group(tmp_path):
         lrs = {g["name"]: g["lr"] for g in groups}
         assert lrs["speaker"] == pytest.approx(1e-2) and lrs["hkl"] == pytest.approx(5e-3)
         assert ("text_encoder" in lrs) != frozen
+
+
+def test_frozen_posterior_encoder_gives_the_mms_output_for_every_speaker(tmp_path):
+    from research.hkl.modeling_hkl import HKLVitsModelForPreTraining
+
+    make_model(tmp_path / "model")
+    model = HKLVitsModelForPreTraining.from_pretrained(tmp_path / "model", hkl_enabled=True).eval()
+    spec, mask = torch.rand(1, model.config.spectrogram_bins, 12), torch.ones(1, 1, 12)
+
+    def means(speaker=None):
+        with torch.no_grad():
+            g = None if speaker is None else model.embed_speaker(torch.tensor([speaker])).unsqueeze(-1)
+            return model.posterior_encoder(spec, mask, g)[1]
+
+    before = means()
+    model.resize_speaker_embeddings(4, 16)
+    assert not torch.allclose(before, means(1))       # the new speaker layer alone already changes the latents
+    model.freeze_posterior_encoder()
+    assert torch.allclose(before, means(1), atol=1e-6) and torch.allclose(before, means(3), atol=1e-6)
+
+
+@pytest.mark.parametrize("everything", [False, True])
+def test_protected_parts_of_mms_stay_the_same_in_training(tmp_path, everything):
+    from safetensors.torch import load_file
+
+    make_dataset(tmp_path / "data")
+    make_model(tmp_path / "model")
+    out = train(tmp_path, "protected", 2, text_encoder_lr_multiplier=0.0, speaker_lr_multiplier=10.0,
+                freeze_posterior_encoder=True, hkl_freeze_backbone=everything)
+    assert "MMS posterior encoder frozen" in out
+    before = load_file(tmp_path / "model" / "model.safetensors")
+    after = load_file(tmp_path / "protected" / "last" / "model.safetensors")
+    mms = [k for k in before if ".hkl." not in k and not k.startswith("discriminator.") and k in after
+           and before[k].shape == after[k].shape]
+    same = {k for k in mms if torch.allclose(before[k], after[k], atol=1e-6)}
+    assert {k for k in mms if k.startswith(("text_encoder.", "posterior_encoder."))} <= same
+    assert ("decoder.conv_pre.weight" in same) == everything
+    if everything:
+        assert same == set(mms)
+    assert float(after["text_encoder.hkl.alpha"]) != 0

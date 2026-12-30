@@ -43,12 +43,14 @@ SYSTEMS = {
     "A6": dict(hkl_enabled=True, hkl_inject="embedding", hkl_freeze_backbone=True),
 }
 SEEDS = {"S1": [1, 2, 3], "S2": [1, 2, 3], "A1": [1], "A2": [1], "A3": [1], "A4": [1], "A6": [1]}
-# Short runs that compare ways to protect the pretrained text encoder (system switches, training settings).
+# Short runs that compare how much of MMS to protect (system switches, training settings).
+# audio: text encoder and posterior encoder frozen; voice: all of MMS frozen, only the new layers train.
+_PROTECT = dict(text_encoder_lr_multiplier=0.0, freeze_posterior_encoder=True, speaker_lr_multiplier=10.0)
 TRIALS = {
-    "S1_frozen": ("S1", dict(text_encoder_lr_multiplier=0.0, speaker_lr_multiplier=10.0)),
-    "S2_frozen": ("S2", dict(text_encoder_lr_multiplier=0.0, speaker_lr_multiplier=10.0)),
-    "S1_slow": ("S1", dict(text_encoder_lr_multiplier=0.1, speaker_lr_multiplier=10.0)),
-    "S1_fastspeaker": ("S1", dict(text_encoder_lr_multiplier=1.0, speaker_lr_multiplier=10.0)),
+    "S1_audio": ("S1", _PROTECT),
+    "S2_audio": ("S2", _PROTECT),
+    "S1_voice": ("S1", {**_PROTECT, "hkl_freeze_backbone": True}),
+    "S2_voice": ("S2", {**_PROTECT, "hkl_freeze_backbone": True}),
 }
 
 

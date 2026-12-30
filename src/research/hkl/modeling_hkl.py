@@ -331,6 +331,19 @@ class HKLVitsModelForPreTraining(VitsModelForPreTraining):
             if id(p) not in speaker_ids:
                 p.requires_grad_(False)
 
+    def freeze_posterior_encoder(self) -> None:
+        """Keep the pretrained MMS audio encoder exactly as it is, so training cannot blur its latents.
+
+        Its new speaker layer has random weights, so it is set to add nothing: the encoder gives the MMS output.
+        """
+        cond = getattr(self.posterior_encoder.wavenet, "cond_layer", None)
+        if cond is not None:
+            with torch.no_grad():
+                (cond.weight_g if hasattr(cond, "weight_g") else cond.weight).zero_()
+                cond.bias.zero_()
+        for p in self.posterior_encoder.parameters():
+            p.requires_grad_(False)
+
     @contextmanager
     def alpha_zeroed(self):
         """Temporarily set alpha=0 (P2.1c: does zeroing the branch change the output?)."""

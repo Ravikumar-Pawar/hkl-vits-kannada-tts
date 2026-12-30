@@ -22,7 +22,7 @@ CONFIGS=src/research/configs
 
 case "$MODE" in
   pilot) NAMES="pilot_S1_$DATE pilot_S2_$DATE"; S1=pilot_S1_$DATE; S2=pilot_S2_$DATE; ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0" ;;
-  trial) NAMES="trial_S1_frozen trial_S2_frozen trial_S1_slow trial_S1_fastspeaker" ;;
+  trial) NAMES="trial_S1_audio trial_S2_audio trial_S1_voice trial_S2_voice" ;;
   main)  NAMES="S1_s1_$DATE S2_s1_$DATE";       S1=S1_s1_$DATE;    S2=S2_s1_$DATE;    ONLY="--only S0n,S1_s1,S2_s1,S2_s1_alpha0" ;;
   all)   NAMES=$(cd "$CONFIGS" && ls S1_s*_$DATE.json S2_s*_$DATE.json A*_$DATE.json | sed 's/\.json$//' | tr '\n' ' ')
          S1=S1_s1_$DATE; S2=S2_s1_$DATE; ONLY="" ;;

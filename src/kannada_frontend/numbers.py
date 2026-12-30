@@ -118,6 +118,25 @@ def ordinal(n: int, suffix: str = "ನೇ") -> str:
     return with_suffix(cardinal(n), suffix)
 
 
+# How the case and ordinal endings that can follow a number begin.
+CASE_SUFFIX_STARTS = ("ನೇ", "ನೆ", "ಅನ್ನ", "ನ್ನ", "ಕ್ಕ", "ಗೆ", "ಗೂ", "ಗಿಂತ", "ವರೆಗ", "ರಂದ", "ರಲ್ಲ", "ರಿಂದ", "ರವರೆಗ", "ರವರ", "ರಷ್ಟ",
+                      "ರನ್ನ", "ರಂತೆ", "ರೊಳಗ", "ರೊಂದಿಗ", "ರಾಚೆ", "ರದ್ದ", "ದಷ್ಟ")
+
+
+def _glide(suffix: str, genitive: str, glide: str, dative: str) -> str:
+    """Case suffix after a number word that does not end in ು."""
+    if suffix.startswith("ರ"):
+        return genitive + suffix[1:]
+    for accusative in ("ಅನ್ನ", "ನ್ನ"):
+        if suffix.startswith(accusative):
+            return glide + "ನ್ನ" + suffix[len(accusative):]
+    if suffix.startswith("ಕ್ಕಿ") or suffix.startswith("ಗಿ"):
+        return dative + "ಿ" + suffix[suffix.index("ಿ") + 1:]
+    if suffix in ("ಕ್ಕೆ", "ಗೆ", "ಕ್ಕೂ", "ಗೂ"):
+        return dative + suffix[-1]
+    return suffix
+
+
 def with_suffix(number_words: str, suffix: str) -> str:
     """Attach a Kannada case/ordinal suffix to the last word of ``number_words`` with sandhi.
 
@@ -127,6 +146,10 @@ def with_suffix(number_words: str, suffix: str) -> str:
     if not suffix:
         return number_words
     head, _, last = number_words.rpartition(" ")
+    if suffix != "ರ" and not suffix.startswith(CASE_SUFFIX_STARTS):  # an ordinary word written without a space: 5ಜನ -> ಐದು ಜನ
+        return f"{number_words} {suffix}"
+    if suffix.startswith("ವರೆಗ"):                  # 5ವರೆಗೆ -> ಐದರವರೆಗೆ
+        suffix = "ರ" + suffix
     if last.endswith(U_SIGN):
         stem = last[:-1]
         if suffix == "ಗೆ":  # dative after -u stems: ನಾಲ್ಕು + ಗೆ -> ನಾಲ್ಕಕ್ಕೆ
@@ -136,10 +159,10 @@ def with_suffix(number_words: str, suffix: str) -> str:
         elif suffix[0] in _VOWEL_TO_SIGN:
             suffix = _VOWEL_TO_SIGN[suffix[0]] + suffix[1:]
         joined = stem + suffix
-    elif last in (THOUSAND[0], LAKH[0]):
-        joined = last + ("ದ" + suffix[1:] if suffix.startswith("ರ") else suffix)
-    elif last == CRORE[0]:
-        joined = last + ("ಯ" + suffix[1:] if suffix.startswith("ರ") else suffix)
+    elif last in (THOUSAND[0], LAKH[0]):    # ಸಾವಿರವನ್ನು, ಸಾವಿರಕ್ಕೆ
+        joined = last + _glide(suffix, genitive="ದ", glide="ವ", dative="ಕ್ಕ")
+    elif last in (CRORE[0], ZERO):          # ಕೋಟಿಯನ್ನು, ಕೋಟಿಗೆ
+        joined = last + _glide(suffix, genitive="ಯ", glide="ಯ", dative="ಗ")
     else:
         joined = last + suffix
     return f"{head} {joined}".strip()
@@ -147,6 +170,8 @@ def with_suffix(number_words: str, suffix: str) -> str:
 
 def and_a_half(n: int) -> str:
     """3 -> ಮೂರೂವರೆ (three and a half). Falls back to 'N ಮತ್ತು ಅರ್ಧ' for magnitude words."""
+    if n == 0:  # 0.5 ಲಕ್ಷ -> ಅರ್ಧ ಲಕ್ಷ
+        return "ಅರ್ಧ"
     words = cardinal(n)
     head, _, last = words.rpartition(" ")
     if last.endswith(U_SIGN):

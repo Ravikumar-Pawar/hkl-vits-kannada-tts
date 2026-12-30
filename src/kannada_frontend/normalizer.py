@@ -109,17 +109,17 @@ NUMERIC_RE = re.compile(
         (?:\s*(?P<cur_mag>{_MAGNITUDES})(?=ಕ್ಕೆ|ದಷ್ಟು|[^{_KN}]|$))?
         (?:(?P<cur_suf>{_MONEY_SUFFIXES}|ದಷ್ಟು)(?![{_KN}]))?)
   | (?P<cur_after>(?P<ca_num>{_NUM})(?:\.(?P<ca_frac>\d{{1,2}}))?\s*(?P<ca_sym>₹|ರೂ\.|ರೂ(?![{_KN}])))
-  | (?P<phone>(?<![\d,.])(?P<ph>(?:\+91[\s-]?)?(?:0\d{{1,4}}|1800|[6-9]\d{{1,4}})(?:[\s-]\d{{2,5}}){{1,3}})(?![\d,.]\d)(?:\s(?P<ph_suf>ಗೆ|ಕ್ಕೆ|ಅನ್ನು|ನ್ನು)(?![\u0c80-\u0cff]))?)
+  | (?P<phone>(?<![\d,.])(?P<ph>0\d{{1,4}}[\s-]\d{{6,8}}|(?:\+91[\s-]?)?(?:0\d{{1,4}}|1800|[6-9]\d{{1,4}})(?:[\s-]\d{{2,5}}){{1,3}})(?![\d,.]\d)(?:\s(?P<ph_suf>ಗೆ|ಕ್ಕೆ|ಅನ್ನು|ನ್ನು)(?![\u0c80-\u0cff]))?)
   | (?P<date>(?<!\d)(?P<d_day>\d{{1,2}})[/\-.](?P<d_mon>\d{{1,2}})[/\-.](?P<d_year>\d{{4}}|\d{{2}})(?!\d)(?:\s?(?P<d_suf>ರಂದು|{_SEP_SUFFIXES})(?![ಀ-೿]))?)
   | (?P<time>(?<!\d)(?P<t_h>\d{{1,2}}):(?P<t_m>\d{{2}})(?::\d{{2}})?(?:\s*(?P<t_ampm>[AaPp]\.?[Mm]\.?))?(?:\s?(?P<t_suf>ಕ್ಕೆ|ಗೆ))?(?![\wಀ-೿]))
   | (?P<time_ampm>(?<!\d)(?P<ta_h>\d{{1,2}})\s*(?P<ta_ampm>[AaPp]\.?[Mm]\.?)(?:\s?(?P<ta_suf>ಕ್ಕೆ|ಗೆ))?(?![\wಀ-೿]))
   | (?P<percent>(?P<p_num>{_NUM})(?:\.(?P<p_frac>\d+))?\s*%(?:(?P<p_suf>{_SEP_SUFFIXES})(?![{_KN}]))?)
   | (?P<mixed>(?<!\d)(?P<m_int>\d+)\s+(?P<m_num>\d)/(?P<m_den>\d{{1,2}})(?!\d))
   | (?P<fraction>(?<!\d)(?P<f_num>\d{{1,2}})/(?P<f_den>\d{{1,2}})(?!\d))
-  | (?P<range>(?<![\d.])(?P<r_a>\d+)\s*-\s*(?P<r_b>\d+)(?![\d.]))
+  | (?P<range>(?<![\d.])(?P<r_a>\d+)\s*-\s*(?P<r_b>\d+)(?!\d|\.\d)(?:\s?(?P<r_suf>{_SEP_SUFFIXES})(?![{_KN}]))?)
   | (?P<negative>(?<![\w\d.])-(?P<n_num>\d+(?:\.\d+)?))
   | (?P<halfmag>(?<!\d)(?P<h_int>\d+)\.5\s+(?P<h_unit>ಲಕ್ಷ|ಕೋಟಿ|ಸಾವಿರ))
-  | (?P<decimal>(?<!\d)(?P<dc_int>\d+)\.(?P<dc_frac>\d+)(?!\d))
+  | (?P<decimal>(?<!\d)(?P<dc_int>{_NUM})\.(?P<dc_frac>\d+)(?!\d)(?:\s?(?P<dc_suf>{_SEP_SUFFIXES})(?![{_KN}]))?)
   | (?P<numsuffix>(?P<ns_num>{_NUM})(?:(?P<ns_suf>[{_KN}]+)|\s(?P<ns_suf_sep>{_SEP_SUFFIXES})(?![{_KN}])))
   | (?P<number>{_NUM})
     """,
@@ -130,6 +130,7 @@ NUMERIC_RE = re.compile(
 _ZERO_AS_ANUSVARA_RE = re.compile("(?<=[ಅ-ಹಾ-ೌ])೦(?=[ಕ-ಹ])")
 _LETTER_TAG_RE = re.compile(r"_letter(?:-en)?")
 _KN_BEFORE_DIGIT_RE = re.compile(rf"([{_KN}])(\d)")
+_DIGIT_BEFORE_UNIT_RE = re.compile(r"(\d)(?=(?:ಕಿ|ಸೆಂ|ಮಿ|ಮೀ|ಕೆ)\.)")
 _LATIN_DIGIT_RE = re.compile(r"([A-Za-z])(\d)|(\d)([A-Za-z])")
 _LATIN_THEN_KN_RE = re.compile(rf"([A-Za-z])([{_KN}])")
 _KN_THEN_LATIN_RE = re.compile(rf"([{_KN}])([A-Za-z])")
@@ -179,6 +180,7 @@ class KannadaNormalizer:
     def _stage_tags_and_splits(self, t: str) -> str:
         t = _LETTER_TAG_RE.sub("", t)
         t = _KN_BEFORE_DIGIT_RE.sub(r"\1 \2", t)                  # ಟಿ20 -> ಟಿ 20
+        t = _DIGIT_BEFORE_UNIT_RE.sub(r"\1 ", t)                 # 5ಕಿ.ಮೀ. -> 5 ಕಿ.ಮೀ.
         t = _LATIN_DIGIT_RE.sub(lambda m: " ".join(g for g in m.groups() if g), t)
         t = _LATIN_THEN_KN_RE.sub(r"\1 \2", t)                   # xನೂರು -> x ನೂರು
         t = _KN_THEN_LATIN_RE.sub(r"\1 \2", t)                   # ನಾಲ್ಕುx -> ನಾಲ್ಕು x
@@ -252,10 +254,14 @@ class KannadaNormalizer:
             return self._currency(g["ca_sym"], g["ca_num"], g["ca_frac"])
         if kind == "phone":
             digits = re.sub(r"\D", "", g["ph"])
-            if len(digits) >= 8:
+            if len(digits) >= (8 if g["ph"][0] in "01+" else 10):  # mobile numbers have 10 digits
                 out = N.digits(digits)
                 return " " + (N.with_suffix(out, g["ph_suf"]) if g["ph_suf"] else out) + " "
-            return " " + " ".join(self._cardinal(x) for x in re.split(r"[\s-]+", g["ph"]) if x.isdigit()) + " "
+            parts = re.split(r"[\s-]+", g["ph"])
+            if len(parts) == 2 and "-" in g["ph"]:  # 90-95, 8000-9000
+                return self._range(*parts, g["ph_suf"])
+            words = " ".join(self._cardinal(x) for x in parts if x.isdigit())
+            return " " + N.with_suffix(words, g["ph_suf"] or "") + " "
         if kind == "date":
             out = self._date(g["d_day"], g["d_mon"], g["d_year"]).strip()
             if g["d_suf"]:
@@ -275,7 +281,7 @@ class KannadaNormalizer:
         if kind == "fraction":
             return " " + N.fraction(int(g["f_num"]), int(g["f_den"])) + " "
         if kind == "range":
-            return f" {N.with_suffix(self._cardinal(g['r_a']), 'ರಿಂದ')} {self._cardinal(g['r_b'])} "
+            return self._range(g["r_a"], g["r_b"], g["r_suf"])
         if kind == "negative":
             val = g["n_num"]
             words = N.decimal(*val.split(".")) if "." in val else self._cardinal(val)
@@ -283,7 +289,7 @@ class KannadaNormalizer:
         if kind == "halfmag":
             return f" {N.and_a_half(int(g['h_int']))} {g['h_unit']} "
         if kind == "decimal":
-            return " " + N.decimal(g["dc_int"], g["dc_frac"]) + " "
+            return " " + N.with_suffix(self._int_or_decimal(g["dc_int"], g["dc_frac"]), g["dc_suf"] or "") + " "
         if kind == "numsuffix":
             return " " + N.with_suffix(self._cardinal(g["ns_num"]), g["ns_suf"] or g["ns_suf_sep"]) + " "
         if kind == "number":
@@ -303,6 +309,10 @@ class KannadaNormalizer:
 
     def _int_or_decimal(self, s: str, frac: str | None) -> str:
         return N.decimal(self._digits_of(s), frac) if frac else self._cardinal(s)
+
+    def _range(self, a: str, b: str, suffix: str | None) -> str:
+        """10-15 -> ಹತ್ತರಿಂದ ಹದಿನೈದು; 2020-21ರಲ್ಲಿ -> ... ಇಪ್ಪತ್ತೊಂದರಲ್ಲಿ."""
+        return f" {N.with_suffix(self._cardinal(a), 'ರಿಂದ')} {N.with_suffix(self._cardinal(b), suffix or '')} "
 
     def _number(self, m: re.Match) -> str:
         raw = m.group("number")
@@ -348,8 +358,14 @@ class KannadaNormalizer:
         if not (1 <= d <= 31 and 1 <= mo <= 12):
             # not a date after all: read the parts as plain numbers
             return f" {N.cardinal(d)} {N.cardinal(mo)} {N.cardinal(int(year))} "
-        y = int(year) if len(year) == 4 else 2000 + int(year)
+        y = int(year) if len(year) == 4 else int(year) + (2000 if int(year) < 50 else 1900)  # 05.11.98 is 1998
         return f" {N.ordinal(d)} {MONTHS[mo - 1]} {N.cardinal(y)} "
+
+    @staticmethod
+    def _part_of_day(hour: int, am: bool) -> str:
+        if am:
+            return "ರಾತ್ರಿ" if hour < 4 else "ಬೆಳಿಗ್ಗೆ"
+        return "ಮಧ್ಯಾಹ್ನ" if hour < 4 else "ಸಂಜೆ" if hour < 7 else "ರಾತ್ರಿ"
 
     def _time(self, h: str, mi: str, ampm: str | None, suffix: str | None = None) -> str:
         hh, mm = int(h), int(mi)
@@ -361,7 +377,7 @@ class KannadaNormalizer:
         elif mm:
             words += f" {N.cardinal(mm)} ನಿಮಿಷ"
         if ampm:
-            words = ("ಬೆಳಿಗ್ಗೆ " if ampm[0] in "Aa" else "ಸಂಜೆ ") + words
+            words = f"{self._part_of_day(hh % 12, ampm[0] in 'Aa')} {words}"
         if suffix:  # "10:30ಕ್ಕೆ" -> "... ಗಂಟೆಗೆ", "10:15ಕ್ಕೆ" -> "... ನಿಮಿಷಕ್ಕೆ"
             words = words + ("ಗೆ" if words.endswith("ಗಂಟೆ") else "ಕ್ಕೆ")
         return f" {words} "

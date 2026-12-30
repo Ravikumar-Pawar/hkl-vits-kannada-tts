@@ -4,8 +4,9 @@ For every (set, metric):
   * per run (system x seed): mean with bootstrap 95% CI (10,000 resamples over utterances, seed 1234);
     CER/WER additionally as corpus-level ratios (sum edits / sum reference units) with bootstrap CI;
   * per system: mean +- sd of the per-seed means (and the pooled per-utterance mean);
-  * paired comparisons listed in systems.json["comparisons"]: per-utterance values are averaged over
-    each system's seeds, paired on common utterance ids, tested with the two-sided Wilcoxon
+  * paired comparisons listed in systems.json["comparisons"]: only the training seeds that both systems
+    have are used (systems without training have none, then all runs count); per-utterance values are
+    averaged over those seeds, paired on common utterance ids, tested with the two-sided Wilcoxon
     signed-rank test; p-values Holm-corrected within each (set, metric) family;
   * targeted set: corpus CER per category.
 
@@ -60,6 +61,12 @@ def holm(pvals: list[float]) -> list[float]:
         running = max(running, val) if not math.isnan(val) else running
         adj[i] = running if not math.isnan(val) else float("nan")
     return adj
+
+
+def matched_runs(a: list[tuple[str, int]], b: list[tuple[str, int]]) -> tuple[list[str], list[str]]:
+    """Runs [(name, seed)] of two systems to compare: those with the same seeds if there are any, else all."""
+    seeds = {s for _, s in a} & {s for _, s in b}
+    return tuple([n for n, s in runs if not seeds or s in seeds] for runs in (a, b))
 
 
 def load_run_metrics(name: str, set_name: str) -> dict[str, dict[str, dict]]:
@@ -138,9 +145,12 @@ def main() -> None:
         # paired comparisons at system level (utterance values averaged over seeds)
         from scipy.stats import wilcoxon
 
-        def system_utt(system: str, metric: str) -> dict[str, float]:
+        def runs_with(system: str, metric: str) -> list[tuple[str, int]]:
+            return [(n, runs[n][0].get("seed", 0)) for n in by_system.get(system, []) if runs[n][1].get(metric)]
+
+        def utt_means(names: list[str], metric: str) -> dict[str, float]:
             acc = defaultdict(list)
-            for n in by_system.get(system, []):
+            for n in names:
                 for u, v in runs[n][1].get(metric, {}).items():
                     acc[u].append(v)
             return {u: float(np.mean(v)) for u, v in acc.items()}
@@ -148,7 +158,8 @@ def main() -> None:
         for m in metrics:
             fam = []
             for a, b in cfg.get("comparisons", []):
-                ua, ub = system_utt(a, m), system_utt(b, m)
+                names_a, names_b = matched_runs(runs_with(a, m), runs_with(b, m))
+                ua, ub = utt_means(names_a, m), utt_means(names_b, m)
                 common = sorted(set(ua) & set(ub))
                 if len(common) < 10:
                     continue
@@ -159,7 +170,7 @@ def main() -> None:
                     p = float(wilcoxon(diff, zero_method="wilcox", alternative="two-sided").pvalue) if np.any(diff != 0) else 1.0
                 except ValueError:
                     p = float("nan")
-                fam.append({"a": a, "b": b, "n_seeds": [len(by_system[a]), len(by_system[b])], "n_pairs": len(common), "mean_a": float(xa.mean()), "mean_b": float(xb.mean()),
+                fam.append({"a": a, "b": b, "n_seeds": [len(names_a), len(names_b)], "n_pairs": len(common), "mean_a": float(xa.mean()), "mean_b": float(xb.mean()),
                             "mean_diff_a_minus_b": float(diff.mean()), "ci95": [lo, hi], "p_wilcoxon": p,
                             "a_better": bool(diff.mean() < 0)})
             for row, padj in zip(fam, holm([r["p_wilcoxon"] for r in fam])):

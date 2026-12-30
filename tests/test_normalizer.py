@@ -173,3 +173,25 @@ def test_keep_punctuation_option():
 ])
 def test_money_and_percent_with_magnitude_or_suffix(raw, want):
     assert norm.normalize(raw) == want
+
+
+@pytest.mark.parametrize("raw,want", [
+    # words written without a space keep the full number
+    ("5ಜನ", "ಐದು ಜನ"), ("4ಜಿ", "ನಾಲ್ಕು ಜಿ"), ("5ಕಿ.ಮೀ. ದೂರ", "ಐದು ಕಿಲೋಮೀಟರ್ ದೂರ"),
+    # ranges are read the same way whatever the numbers, with their suffix attached
+    ("90-95 ಜನ", "ತೊಂಬತ್ತರಿಂದ ತೊಂಬತ್ತೈದು ಜನ"), ("8000-9000", "ಎಂಟು ಸಾವಿರದಿಂದ ಒಂಬತ್ತು ಸಾವಿರ"),
+    ("2020-21ರಲ್ಲಿ", "ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತರಿಂದ ಇಪ್ಪತ್ತೊಂದರಲ್ಲಿ"),
+    ("080-12345678", "ಸೊನ್ನೆ ಎಂಟು ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು ಆರು ಏಳು ಎಂಟು"),
+    # decimals
+    ("1,234.56", "ಸಾವಿರದ ಇನ್ನೂರ ಮೂವತ್ತನಾಲ್ಕು ದಶಮಾಂಶ ಐದು ಆರು"), ("3.5ರಷ್ಟು", "ಮೂರು ದಶಮಾಂಶ ಐದರಷ್ಟು"),
+    ("0.5 ಲಕ್ಷ", "ಅರ್ಧ ಲಕ್ಷ"),
+    # two-digit years and the time of day                                      # native-check
+    ("05.11.98", "ಐದನೇ ನವೆಂಬರ್ ಸಾವಿರದ ಒಂಬೈನೂರ ತೊಂಬತ್ತೆಂಟು"), ("05.11.26", "ಐದನೇ ನವೆಂಬರ್ ಎರಡು ಸಾವಿರದ ಇಪ್ಪತ್ತಾರು"),
+    ("1:15 PM", "ಮಧ್ಯಾಹ್ನ ಒಂದು ಗಂಟೆ ಹದಿನೈದು ನಿಮಿಷ"), ("6:45 PM", "ಸಂಜೆ ಆರು ಗಂಟೆ ನಲವತ್ತೈದು ನಿಮಿಷ"),
+    ("9:30 pm", "ರಾತ್ರಿ ಒಂಬತ್ತೂವರೆ ಗಂಟೆ"), ("12:30 AM", "ರಾತ್ರಿ ಹನ್ನೆರಡೂವರೆ ಗಂಟೆ"),
+    # suffixes after words that do not end in ು                                 # native-check
+    ("1000ಅನ್ನು", "ಒಂದು ಸಾವಿರವನ್ನು"), ("1000ಗೆ", "ಒಂದು ಸಾವಿರಕ್ಕೆ"), ("10000000ಕ್ಕೆ", "ಒಂದು ಕೋಟಿಗೆ"),
+    ("10000000ಕ್ಕಿಂತ", "ಒಂದು ಕೋಟಿಗಿಂತ"), ("5ವರೆಗೆ", "ಐದರವರೆಗೆ"), ("0ರಲ್ಲಿ", "ಸೊನ್ನೆಯಲ್ಲಿ"),
+])
+def test_numbers_with_words_ranges_and_suffixes(raw, want):
+    assert norm.normalize(raw) == want

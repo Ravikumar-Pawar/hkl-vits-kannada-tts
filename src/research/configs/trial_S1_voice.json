@@ -46,10 +46,12 @@
   "fp16": true,
   "seed": 1,
   "hkl_enabled": false,
-  "text_encoder_lr_multiplier": 0.1,
+  "text_encoder_lr_multiplier": 0.0,
+  "freeze_posterior_encoder": true,
   "speaker_lr_multiplier": 10.0,
+  "hkl_freeze_backbone": true,
   "val_cer": true,
-  "run_id": "trial_S1_slow",
-  "output_dir": "results/runs/trial_S1_slow",
+  "run_id": "trial_S1_voice",
+  "output_dir": "results/runs/trial_S1_voice",
   "project_name": "hkl_vits"
 }

@@ -24,7 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from kannada_frontend import FRONTEND_VERSION, KannadaG2P, KannadaNormalizer  # noqa: E402
-from research.eval.common import EVAL_DIR, REPO, read_table, text_for_scoring, write_table  # noqa: E402
+from research.eval.common import EVAL_DIR, read_table, text_for_scoring, write_table  # noqa: E402
 from research.eval.legacy_frontend import LegacyG2P, LegacyNormalizer, legacy_units_to_phones  # noqa: E402
 
 GOLD = Path(__file__).resolve().parents[1] / "gold"

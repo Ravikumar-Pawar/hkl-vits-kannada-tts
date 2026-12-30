@@ -11,13 +11,16 @@ async def generate_tts(request: Request, data: dict):
 
     text = data.get("text")
 
-    if not text:
+    if not isinstance(text, str) or not text.strip():
 
         raise HTTPException(status_code=400, detail="Text required")
 
     hkl_inference = request.app.state.hkl_inference
 
-    wav = hkl_inference.synthesize(text)
+    try:
+        wav = hkl_inference.synthesize(text)
+    except ValueError:  # nothing the model can read
+        raise HTTPException(status_code=400, detail="The text has no Kannada letters or numbers to read")
 
     audio_buffer = BytesIO()
 
