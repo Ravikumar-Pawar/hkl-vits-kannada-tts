@@ -2,7 +2,7 @@
 # One-time setup of the training GPU machine (Linux, e.g. an E2E Networks L40S node).
 #   bash scripts/setup_gpu_machine.sh                 # CUDA 12.8 wheels (L40S, A100, H100, RTX 30/40/50)
 #   CUDA_TAG=cu126 bash scripts/setup_gpu_machine.sh  # if the NVIDIA driver is older than 570
-#   CUDA_TAG=cpu bash scripts/setup_gpu_machine.sh    # no GPU: only for testing the code (Colab), not for real training
+#   CUDA_TAG=cpu bash scripts/setup_gpu_machine.sh    # no GPU: only for testing the code, not for real training
 # Needs only git, curl and an NVIDIA driver. Python 3.12 is installed privately with uv
 # (no sudo, independent of the OS Python). Re-running is safe: done steps are skipped.
 set -euo pipefail

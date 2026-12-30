@@ -65,7 +65,7 @@ hkl-vits-kannada-tts/
 ├── scripts/                    GPU machine setup, train.sh, run_parallel.sh, run_status.sh
 ├── manifests/                  the fixed train/val/test split + SHA256SUMS (committed, never regenerate)
 ├── results/                    small result JSONs (data checks, stats, param counts); runs/ and eval output are git-ignored
-├── notebooks/                  hkl_vits_kannada_tts_20261111.ipynb (earlier experiment; never finished, no results)
+├── notebooks/                  kaggle_train.ipynb: full training on Kaggle, uses train_model.sh
 ├── dataset/                    git-ignored: raw/, openslr79_16k/, hf_openslr79/, and <name>_16k/, hf_<name>/ per extra dataset
 ├── checkpoints/                git-ignored: mms-tts-kan-train (MMS + converted discriminator)
 ├── third_party/                git-ignored: finetune-hf-vits @ 6f3f51f (cloned by the setup script)
@@ -86,7 +86,7 @@ hkl-vits-kannada-tts/
 |---|---|
 | `app/`, `research/`, `kannada_frontend/`, `testing/`, `legacy/` | `src/<same name>/` |
 | `cnn-model/` | `src/cnn_model/` |
-| `hkl_vits_kannada_tts_20261111.ipynb` (root) | `notebooks/` |
+| `hkl_vits_kannada_tts_20261111.ipynb` (root) | removed on 2026-12-30; still in the git history (commit `fa8a7a0`, `notebooks/`) |
 | `docs/`, `PLAN.md`, the folder READMEs, thesis drafts | removed from the repo (kept privately by the maintainer); essentials are in this file |
 
 The Python import names did not change (`research.…`, `kannada_frontend`, `app.…`) because `src/` is put on

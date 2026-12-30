@@ -10,7 +10,8 @@ is written and pronounced. The research question: **does that added knowledge ma
 | Understand the names S0, S1, S2, A1… | [Keywords](#keywords) |
 | Know how the model is built and tested | [Building Model](#building-model) |
 | **Set up a GPU and start training** | [GPU setup and training, step by step](#gpu-setup-and-training-step-by-step) |
-| Test everything free on Google Colab first | [Test on Google Colab](#test-on-google-colab-first) |
+| Train everything, on Kaggle for free or on a rented GPU | [Train with one command](#train-with-one-command) |
+| Listen to a trained model on your computer | [Web app](#use-the-trained-model-in-the-web-app) |
 | Train on my own recordings | [Training on your own dataset](#training-on-your-own-dataset) |
 | Fix a problem | [If something goes wrong](#if-something-goes-wrong) |
 | Understand the model: mathematics, efficiency, comparison | [HKL-VITS explained](docs/MODEL_EXPLAINED.md) |
@@ -200,32 +201,6 @@ evaluation scripts generate.
 ↓ lower is better, ↑ higher is better. The scores are explained in [Keywords](#scores). MCD and F0 RMSE do not apply to S0,
 because it speaks with a different voice from the recordings.
 
-## Test on Google Colab first
-
-Before paying for a GPU, check that everything works on Colab's free one:
-
-1. Open **[notebooks/colab_test.ipynb in Colab](https://colab.research.google.com/github/Ravikumar-Pawar/hkl-vits-kannada-tts/blob/ravi-changes/notebooks/colab_test.ipynb)**.
-2. Choose Runtime → Change runtime type → **T4 GPU**. If Colab has no GPU for you, choose **CPU**: a smaller, slower test runs that checks the code but not the GPU.
-3. Run the cells from top to bottom. The last check prints `READY for the real GPU` (only on a GPU) or shows what failed.
-4. The last cell downloads `colab_results.zip` with the logs and both models.
-
-On **Kaggle**, use [notebooks/kaggle_test.ipynb](notebooks/kaggle_test.ipynb) instead (Create → Notebook → File → Import Notebook). Turn on Internet and choose GPU T4 x2; the file is `kaggle_results.zip`.
-
-It trains S1 and S2 for only 40 steps (8 on CPU), so it proves that the pipeline works, not that the model is good.
-
-### Use the trained model in the web app
-
-The app uses the trained model in the `model/` folder (`model/<run>/best/`; the newest HKL model if there are several), and plain MMS if the
-folder is empty. It needs no GPU and none of the training setup. In the project folder on your Windows computer:
-
-```powershell
-pip install -r requirements.txt                                                            # once
-Expand-Archive "$HOME\Downloads\colab_results.zip" -DestinationPath . -Force              # puts the models in model\
-python run.py
-```
-
-Open http://localhost:8080. To use another model, set `HKL_CHECKPOINT` to its `best` folder, for example `$env:HKL_CHECKPOINT="model\colab_S1_small\best"`.
-
 ## Train with one command
 
 On a Linux machine with an NVIDIA GPU:
@@ -243,7 +218,18 @@ On a rented machine, start it inside `tmux`, so that it keeps running when you d
 
 **On Kaggle (free):** import [notebooks/kaggle_train.ipynb](notebooks/kaggle_train.ipynb), turn on Internet, choose GPU T4 x2, then **Save Version → Save & Run All**.
 
-Unpack the zip in the project folder and the web app uses the new model.
+## Use the trained model in the web app
+
+The app uses the trained model in the `model/` folder (`model/<run>/best/`; the newest HKL model if there are several), and plain MMS if the
+folder is empty. It needs no GPU and none of the training setup. In the project folder on your Windows computer:
+
+```powershell
+pip install -r requirements.txt                                                            # once
+Expand-Archive "$HOME\Downloads\train_results_main.zip" -DestinationPath . -Force   # puts the models in model\
+python run.py
+```
+
+Open http://localhost:8080. To use another model, set `HKL_CHECKPOINT` to its `best` folder, for example `$env:HKL_CHECKPOINT="model\S1_s1_20261112\best"`.
 
 ## GPU setup and training, step by step
 
